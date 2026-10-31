@@ -1,0 +1,69 @@
+import Link from "next/link";
+import { ContactActions } from "@/components/contact-actions";
+import { getInstagramUrl, navigation, site } from "@/config/site";
+
+export function SiteFooter() {
+  const instagramUrl = getInstagramUrl();
+
+  return (
+    <footer className="border-t border-charcoal/10 bg-sand">
+      <div className="mx-auto grid max-w-7xl gap-12 px-6 py-16 md:grid-cols-12 md:px-10 md:py-20">
+        <div className="md:col-span-5">
+          <Link href="/" className="font-serif text-3xl font-medium tracking-tight text-charcoal">
+            {site.name}
+          </Link>
+          <p className="mt-4 max-w-sm font-serif text-xl italic text-charcoal">{site.tagline}</p>
+          <p className="mt-6 text-base text-charcoal">{site.location}</p>
+        </div>
+
+        <nav aria-label="Footer" className="md:col-span-3">
+          <p className="text-xs tracking-[0.22em] text-charcoal uppercase">Navigate</p>
+          <ul className="mt-4 space-y-2">
+            {navigation.map((item) => (
+              <li key={item.id}>
+                {item.href === "/contact" ? (
+                  <Link href="/contact" className="text-base text-charcoal underline-offset-4 hover:underline">
+                    {item.label}
+                  </Link>
+                ) : (
+                  <a href={item.href} className="text-base text-charcoal underline-offset-4 hover:underline">
+                    {item.label}
+                  </a>
+                )}
+              </li>
+            ))}
+          </ul>
+        </nav>
+
+        <div id="contact-details" className="scroll-mt-24 md:col-span-4">
+          <h2
+            id="contact-details-heading"
+            className="text-xs tracking-[0.22em] text-charcoal uppercase"
+          >
+            Contact
+          </h2>
+          <div className="mt-4">
+            <ContactActions appearance="sand" />
+          </div>
+          <p className="mt-6 text-base text-charcoal">
+            {instagramUrl ? (
+              <a
+                href={instagramUrl}
+                className="underline-offset-4 hover:underline"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                Instagram
+              </a>
+            ) : (
+              "Instagram link to follow"
+            )}
+          </p>
+        </div>
+      </div>
+      <div className="border-t border-charcoal/10">
+        <p className="mx-auto max-w-7xl px-6 py-6 text-sm text-charcoal md:px-10">© {site.name}</p>
+      </div>
+    </footer>
+  );
+}
