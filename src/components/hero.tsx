@@ -39,7 +39,7 @@ export function Hero() {
               href="#projects"
               className="inline-flex h-12 items-center justify-center bg-charcoal px-6 text-sm tracking-wide text-sand transition-opacity duration-300 hover:opacity-90"
             >
-              Explore Our Work
+              Explore Design Concepts
             </a>
             <Link
               href="/contact"

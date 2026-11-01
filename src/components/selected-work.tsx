@@ -21,8 +21,9 @@ export function SelectedWork() {
             Design Concepts.
           </h2>
           <p className="mt-5 max-w-2xl text-base leading-relaxed text-charcoal md:text-lg">
-            These are AI-generated visualizations of possible outdoor rooms. They are not photographs
-            of completed Outdoor Haus projects, and they are not tied to a specific address.
+            Explore concepts for outdoor kitchens, garden courtyards, and shaded lounges. These visual
+            studies illustrate design possibilities; they do not depict completed Outdoor Haus projects
+            or specific properties.
           </p>
         </Reveal>
 

@@ -19,8 +19,8 @@ export function Services() {
             Four ways the garden can take shape.
           </h2>
           <p className="mt-5 max-w-2xl text-base leading-relaxed text-charcoal md:text-lg">
-            Each category is designed and built as part of the wider outdoor room, not as a standalone
-            product. The pictures are AI-generated design concepts, not photographs of completed work.
+            Outdoor kitchens, shade, planting, and garden features are considered together to create a
+            cohesive outdoor space. Images illustrate design concepts rather than completed installations.
           </p>
         </Reveal>
 
