@@ -15,8 +15,8 @@ export const site = {
 export const contact = {
   email: "",
   phone: "",
-  whatsappNumber: "",
-  instagramUrl: "",
+  whatsappNumber: "971585758644",
+  instagramUrl: "https://www.instagram.com/outdoor.haus/",
 };
 
 export const navigation = [
