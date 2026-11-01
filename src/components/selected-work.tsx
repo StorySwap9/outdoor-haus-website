@@ -63,18 +63,14 @@ function ProjectCard({
         <PlaceholderImage
           src={media.src}
           alt={media.isPlaceholder ? project.placeholderAlt : project.alt}
-          label={media.isPlaceholder ? "Placeholder" : "Concept"}
-          showLabel
+          showLabel={media.isPlaceholder}
           imageClassName={project.imageClassName}
           sizes={sizes}
-          quality={media.isPlaceholder ? undefined : 100}
+          quality={media.isPlaceholder ? undefined : 75}
         />
       </div>
-      <p className="mt-5 text-xs tracking-[0.22em] text-charcoal uppercase">
-        {project.status === "concept" ? "Concept" : project.status === "draft" ? "Draft" : project.status}
-      </p>
       <h3
-        className={`mt-3 font-serif font-medium tracking-tight text-charcoal ${
+        className={`mt-5 font-serif font-medium tracking-tight text-charcoal ${
           featured ? "text-3xl md:text-4xl" : "text-2xl md:text-3xl"
         }`}
       >

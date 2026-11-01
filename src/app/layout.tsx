@@ -1,7 +1,8 @@
 import type { Metadata, Viewport } from "next";
 import { Cormorant_Garamond, Geist } from "next/font/google";
 import { WhatsAppButton } from "@/components/whatsapp-button";
-import { site } from "@/config/site";
+import { contact, getInstagramUrl, getWhatsAppHref, site } from "@/config/site";
+import { services } from "@/content/home";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -18,7 +19,9 @@ const cormorant = Cormorant_Garamond({
   display: "swap",
 });
 
-const title = "Outdoor Haus | Outdoor Design and Build in Dubai";
+const title = "Pergola & Outdoor Kitchen Design in Dubai | Outdoor Haus";
+const description =
+  "Outdoor Haus designs and builds pergolas, outdoor kitchens, landscaping, and garden features for Dubai villa owners.";
 
 export const metadata: Metadata = {
   metadataBase: new URL(site.url),
@@ -26,7 +29,7 @@ export const metadata: Metadata = {
     default: title,
     template: "%s | Outdoor Haus",
   },
-  description: site.description,
+  description,
   applicationName: site.name,
   authors: [{ name: site.name }],
   alternates: {
@@ -34,7 +37,7 @@ export const metadata: Metadata = {
   },
   openGraph: {
     title,
-    description: site.description,
+    description,
     url: "/",
     locale: "en_AE",
     type: "website",
@@ -43,7 +46,7 @@ export const metadata: Metadata = {
   twitter: {
     card: "summary",
     title,
-    description: site.description,
+    description,
   },
   robots: {
     index: true,
@@ -57,23 +60,57 @@ export const viewport: Viewport = {
   initialScale: 1,
 };
 
-const organization = {
-  "@context": "https://schema.org",
-  "@type": "ProfessionalService",
-  name: site.name,
-  description: site.description,
-  slogan: site.tagline,
-  url: site.url,
-  areaServed: {
-    "@type": "City",
-    name: "Dubai",
-  },
-  address: {
-    "@type": "PostalAddress",
-    addressLocality: "Dubai",
-    addressCountry: "AE",
-  },
-};
+function organizationJsonLd() {
+  const instagramUrl = getInstagramUrl();
+  const whatsappHref = getWhatsAppHref();
+  const whatsappDigits = contact.whatsappNumber.replace(/\D/g, "");
+  const data: Record<string, unknown> = {
+    "@context": "https://schema.org",
+    "@type": "ProfessionalService",
+    name: site.name,
+    description: site.description,
+    slogan: site.tagline,
+    url: site.url,
+    areaServed: {
+      "@type": "City",
+      name: "Dubai",
+    },
+    address: {
+      "@type": "PostalAddress",
+      addressLocality: "Dubai",
+      addressCountry: "AE",
+    },
+    hasOfferCatalog: {
+      "@type": "OfferCatalog",
+      name: "Outdoor design and build",
+      itemListElement: services.map((service) => ({
+        "@type": "Offer",
+        itemOffered: {
+          "@type": "Service",
+          name: service.title,
+          description: service.description,
+        },
+      })),
+    },
+  };
+
+  if (instagramUrl) {
+    data.sameAs = [instagramUrl];
+  }
+
+  if (whatsappHref && whatsappDigits.length >= 8) {
+    data.contactPoint = {
+      "@type": "ContactPoint",
+      contactType: "customer service",
+      telephone: `+${whatsappDigits}`,
+      url: whatsappHref,
+      areaServed: "AE",
+      availableLanguage: "English",
+    };
+  }
+
+  return data;
+}
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
@@ -92,7 +129,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <WhatsAppButton />
         <script
           type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(organization) }}
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(organizationJsonLd()) }}
         />
       </body>
     </html>

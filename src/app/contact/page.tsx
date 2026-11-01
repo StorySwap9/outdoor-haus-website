@@ -5,16 +5,16 @@ import { SiteHeader } from "@/components/site-header";
 import { getWhatsAppHref, site } from "@/config/site";
 
 const description =
-  "Request a consultation with Outdoor Haus, a boutique outdoor design-and-build studio in Dubai.";
+  "Request a consultation for a pergola, outdoor kitchen, or garden renovation at your Dubai villa.";
 
 export const metadata: Metadata = {
-  title: "Request a Consultation",
+  title: "Dubai Villa Outdoor Design Consultation",
   description,
   alternates: {
     canonical: "/contact",
   },
   openGraph: {
-    title: "Request a Consultation | Outdoor Haus",
+    title: "Dubai Villa Outdoor Design Consultation | Outdoor Haus",
     description,
     url: "/contact",
     locale: "en_AE",
@@ -23,7 +23,7 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary",
-    title: "Request a Consultation | Outdoor Haus",
+    title: "Dubai Villa Outdoor Design Consultation | Outdoor Haus",
     description,
   },
 };

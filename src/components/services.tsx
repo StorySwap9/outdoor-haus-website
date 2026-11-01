@@ -40,11 +40,10 @@ export function Services() {
                         <PlaceholderImage
                           src={media.src}
                           alt={media.isPlaceholder ? service.placeholderAlt : service.alt}
-                          label={media.isPlaceholder ? "Placeholder" : "Concept"}
-                          showLabel
+                          showLabel={media.isPlaceholder}
                           imageClassName={service.imageClassName}
                           sizes="(min-width: 768px) 40vw, 100vw"
-                          quality={media.isPlaceholder ? undefined : 100}
+                          quality={media.isPlaceholder ? undefined : 75}
                         />
                       </div>
                       <h3 className="mt-5 font-serif text-3xl font-medium tracking-tight text-charcoal underline-offset-4 group-hover:underline">

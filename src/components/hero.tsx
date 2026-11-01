@@ -13,11 +13,10 @@ export function Hero() {
         <PlaceholderImage
           src={media.src}
           alt={media.isPlaceholder ? hero.placeholderAlt : hero.alt}
-          label={media.isPlaceholder ? "Placeholder" : "Concept"}
-          showLabel
+          showLabel={media.isPlaceholder}
           imageClassName={hero.imageClassName}
           sizes="100vw"
-          quality={100}
+          quality={75}
           priority
         />
       </div>
