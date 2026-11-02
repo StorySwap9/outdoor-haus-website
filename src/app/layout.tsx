@@ -89,6 +89,7 @@ function organizationJsonLd() {
           "@type": "Service",
           name: service.title,
           description: service.description,
+          ...("href" in service && service.href ? { url: `${site.url}${service.href}` } : {}),
         },
       })),
     },

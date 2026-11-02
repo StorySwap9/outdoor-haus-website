@@ -30,6 +30,7 @@ export const services = [
     placeholderAlt:
       "Placeholder drawing of an outdoor kitchen. Approved imagery has not been added yet.",
     imageClassName: "object-center",
+    href: "/services/outdoor-kitchens",
   },
   {
     id: "pergolas",
@@ -41,6 +42,7 @@ export const services = [
     alt: "Design concept of a black steel pergola with a timber ceiling over a dining table and lounge, with a lawn in the foreground.",
     placeholderAlt: "Placeholder drawing of a pergola. Approved imagery has not been added yet.",
     imageClassName: "object-center",
+    href: "/services/pergolas",
   },
   {
     id: "landscaping",
@@ -53,6 +55,7 @@ export const services = [
     placeholderAlt:
       "Placeholder drawing of terraced landscape levels. Approved imagery has not been added yet.",
     imageClassName: "object-[55%_center]",
+    href: "/services/landscaping",
   },
   {
     id: "outdoor-features",

@@ -5,6 +5,12 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { navigation, site } from "@/config/site";
 
+function isCurrent(pathname: string, itemId: string, active: string) {
+  if (pathname === "/contact") return itemId === "contact";
+  if (pathname === "/") return active === itemId;
+  return false;
+}
+
 function visibleItems(root: HTMLElement) {
   return [...root.querySelectorAll<HTMLElement>("a, button")].filter(
     (item) => item.getClientRects().length > 0,
@@ -126,7 +132,7 @@ export function SiteHeader() {
                   active={active}
                   onClick={() => setActive(item.id)}
                   className={`text-sm tracking-wide text-charcoal underline-offset-[0.45rem] transition-colors duration-300 hover:underline ${
-                    (pathname === "/contact" ? item.id === "contact" : active === item.id)
+                    isCurrent(pathname, item.id, active)
                       ? "underline decoration-sage decoration-2"
                       : ""
                   }`}
@@ -200,8 +206,7 @@ function NavLink({
   className: string;
   onClick: () => void;
 }) {
-  const current =
-    pathname === "/contact" ? item.id === "contact" : active === item.id;
+  const current = isCurrent(pathname, item.id, active);
   const ariaCurrent = current ? (item.id === "contact" ? "page" : "location") : undefined;
 
   if (item.href === "/contact") {

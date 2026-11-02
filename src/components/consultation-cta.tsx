@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Reveal } from "@/components/reveal";
 import { getContactLinks } from "@/config/site";
 
-export function ConsultationCta() {
+export function ConsultationCta({ prominent = false }: { prominent?: boolean }) {
   const links = getContactLinks();
 
   return (
@@ -21,7 +21,11 @@ export function ConsultationCta() {
           <div className="mt-10 flex flex-col items-center gap-4">
             <Link
               href="/contact"
-              className="inline-flex h-12 items-center justify-center bg-sand px-8 text-sm tracking-wide text-charcoal transition-opacity duration-300 hover:opacity-90"
+              className={
+                prominent
+                  ? "inline-flex min-h-16 min-w-72 items-center justify-center bg-sand px-12 text-lg tracking-wide text-charcoal transition-opacity duration-300 hover:opacity-90"
+                  : "inline-flex h-12 items-center justify-center bg-sand px-8 text-sm tracking-wide text-charcoal transition-opacity duration-300 hover:opacity-90"
+              }
             >
               Request a Consultation
             </Link>
