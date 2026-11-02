@@ -1,0 +1,221 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+import {
+  ANALYTICS_CONSENT_KEY,
+  analyticsEventForClick,
+  flushAnalyticsQueue,
+  installDataLayerGuard,
+  measurementIdFrom,
+  onConsentChanged,
+  pageViewPayload,
+  parseConsent,
+  resetAnalyticsStateForTests,
+  sanitizePath,
+  trackGenerateLead,
+  trackPageView,
+} from "@/lib/analytics";
+
+afterEach(() => {
+  resetAnalyticsStateForTests();
+  vi.unstubAllGlobals();
+});
+
+describe("measurement id", () => {
+  it("accepts a GA4 measurement id", () => {
+    expect(measurementIdFrom(" G-29E2BTSRST ")).toBe("G-29E2BTSRST");
+  });
+
+  it("rejects empty, partial, and injected values", () => {
+    expect(measurementIdFrom("")).toBeNull();
+    expect(measurementIdFrom("G-")).toBeNull();
+    expect(measurementIdFrom("G-29E2BTSRST';alert(1)")).toBeNull();
+    expect(measurementIdFrom(undefined)).toBeNull();
+  });
+});
+
+describe("page location", () => {
+  it("removes query strings and hashes before a page view", () => {
+    expect(sanitizePath("/contact?email=ada@example.com#note")).toBe("/contact");
+    expect(
+      pageViewPayload("https://outdoorhaus.ae", "/services/pergolas?phone=971500000000", "Pergolas"),
+    ).toEqual({
+      page_path: "/services/pergolas",
+      page_location: "https://outdoorhaus.ae/services/pergolas",
+      page_title: "Pergolas",
+    });
+  });
+
+  it("drops a path that still contains an email", () => {
+    expect(sanitizePath("/ada@example.com")).toBeNull();
+  });
+});
+
+describe("click events", () => {
+  it("names a WhatsApp click without returning the link or its message", () => {
+    const href = "https://wa.me/971585758644?text=Hello%20there";
+    expect(analyticsEventForClick(href, "WhatsApp")).toBe("whatsapp_click");
+    expect(JSON.stringify(analyticsEventForClick(href, "WhatsApp"))).not.toContain("971");
+    expect(JSON.stringify(analyticsEventForClick(href, "WhatsApp"))).not.toContain("text");
+  });
+
+  it("names the consultation link and ignores other contact links", () => {
+    expect(analyticsEventForClick("/contact", "Request a Consultation")).toBe("consultation_click");
+    expect(analyticsEventForClick("/contact", "Contact")).toBeNull();
+    expect(analyticsEventForClick("https://www.instagram.com/outdoor.haus/", "Instagram")).toBeNull();
+  });
+});
+
+describe("consent", () => {
+  it("accepts only granted or denied", () => {
+    expect(parseConsent("granted")).toBe("granted");
+    expect(parseConsent("denied")).toBe("denied");
+    expect(parseConsent("yes")).toBeNull();
+  });
+});
+
+describe("sending", () => {
+  it("does not send a lead or page view without consent and gtag", () => {
+    expect(trackGenerateLead()).toBe(false);
+    expect(trackPageView("/contact")).toBe(false);
+  });
+
+  it("sends a successful lead with no personal fields and strips the page query", () => {
+    const calls: unknown[][] = [];
+    vi.stubGlobal("window", {
+      localStorage: {
+        getItem: (key: string) => (key === ANALYTICS_CONSENT_KEY ? "granted" : null),
+      },
+      location: {
+        origin: "https://outdoorhaus.ae",
+        pathname: "/contact?email=ada@example.com&phone=971500000000",
+      },
+      document: { title: "Consultation" },
+      gtag: (...args: unknown[]) => {
+        calls.push(args);
+      },
+    });
+
+    expect(trackGenerateLead()).toBe(true);
+    expect(calls).toEqual([
+      ["set", { page_location: "https://outdoorhaus.ae/contact" }],
+      ["event", "generate_lead"],
+    ]);
+    expect(JSON.stringify(calls)).not.toContain("ada@");
+    expect(JSON.stringify(calls)).not.toContain("971");
+
+    vi.unstubAllGlobals();
+  });
+
+  it("holds a lead until analytics is ready, then sends it once", () => {
+    const calls: unknown[][] = [];
+    const windowValue: {
+      localStorage: { getItem: (key: string) => string | null };
+      location: { origin: string; pathname: string };
+      document: { title: string };
+      gtag?: (...args: unknown[]) => void;
+    } = {
+      localStorage: {
+        getItem: (key: string) => (key === ANALYTICS_CONSENT_KEY ? "granted" : null),
+      },
+      location: { origin: "https://outdoorhaus.ae", pathname: "/contact" },
+      document: { title: "Consultation" },
+    };
+    vi.stubGlobal("window", windowValue);
+
+    expect(trackGenerateLead()).toBe(false);
+    windowValue.gtag = (...args: unknown[]) => {
+      calls.push(args);
+    };
+    expect(flushAnalyticsQueue()).toBe(true);
+    expect(flushAnalyticsQueue()).toBe(false);
+    expect(calls).toEqual([
+      ["set", { page_location: "https://outdoorhaus.ae/contact" }],
+      ["event", "generate_lead"],
+    ]);
+
+    vi.unstubAllGlobals();
+  });
+
+  it("records one page view per path", () => {
+    const calls: unknown[][] = [];
+    vi.stubGlobal("window", {
+      localStorage: {
+        getItem: (key: string) => (key === ANALYTICS_CONSENT_KEY ? "granted" : null),
+      },
+      location: { origin: "https://outdoorhaus.ae", pathname: "/services/pergolas" },
+      document: { title: "Pergolas" },
+      gtag: (...args: unknown[]) => {
+        calls.push(args);
+      },
+    });
+
+    expect(trackPageView("/services/pergolas?utm_email=ada@example.com")).toBe(true);
+    expect(trackPageView("/services/pergolas")).toBe(false);
+    expect(calls).toEqual([
+      ["set", { page_location: "https://outdoorhaus.ae/services/pergolas" }],
+      [
+        "event",
+        "page_view",
+        {
+          page_path: "/services/pergolas",
+          page_location: "https://outdoorhaus.ae/services/pergolas",
+          page_title: "Pergolas",
+        },
+      ],
+    ]);
+
+    vi.unstubAllGlobals();
+  });
+});
+
+describe("analytics payload guard", () => {
+  it("drops WhatsApp URLs and strips personal query strings", () => {
+    const dataLayer: unknown[] = [];
+    vi.stubGlobal("window", { dataLayer });
+    installDataLayerGuard();
+
+    window.dataLayer?.push(
+      ["event", "click", { link_url: "https://wa.me/971585758644?text=Hello%20there" }] as never,
+    );
+    window.dataLayer?.push(
+      [
+        "event",
+        "page_view",
+        {
+          page_path: "/contact?email=ada@example.com",
+          page_location: "https://outdoorhaus.ae/contact?email=ada@example.com&phone=971500000000",
+        },
+      ] as never,
+    );
+    window.dataLayer?.push(["event", "whatsapp_click"] as never);
+
+    expect([...dataLayer]).toEqual([
+      [
+        "event",
+        "page_view",
+        {
+          page_path: "/contact",
+          page_location: "https://outdoorhaus.ae/contact",
+        },
+      ],
+      ["event", "whatsapp_click"],
+    ]);
+  });
+
+  it("discards a queued lead when analytics is declined", () => {
+    vi.stubGlobal("window", {
+      localStorage: {
+        getItem: (key: string) => (key === ANALYTICS_CONSENT_KEY ? "granted" : null),
+      },
+      location: { origin: "https://outdoorhaus.ae", pathname: "/contact" },
+      document: { title: "Consultation" },
+    });
+
+    expect(trackGenerateLead()).toBe(false);
+    onConsentChanged("denied", "G-29E2BTSRST");
+    window.gtag = () => {
+      throw new Error("declined analytics should not send");
+    };
+    expect(flushAnalyticsQueue()).toBe(false);
+    expect((window as unknown as Record<string, unknown>)["ga-disable-G-29E2BTSRST"]).toBe(true);
+  });
+});

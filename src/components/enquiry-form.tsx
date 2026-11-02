@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { trackGenerateLead } from "@/lib/analytics";
 import {
   budgetOptions,
   enquiryFieldErrors,
@@ -99,6 +100,7 @@ export function EnquiryForm() {
       if (response.ok && body.ok) {
         form.reset();
         setStatus({ state: "success" });
+        trackGenerateLead();
         return;
       }
 

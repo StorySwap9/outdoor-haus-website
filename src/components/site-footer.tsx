@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { CookieSettingsButton } from "@/components/analytics";
 import { ContactActions } from "@/components/contact-actions";
 import { getInstagramUrl, navigation, site } from "@/config/site";
 
@@ -62,7 +63,10 @@ export function SiteFooter() {
         </div>
       </div>
       <div className="border-t border-charcoal/10">
-        <p className="mx-auto max-w-7xl px-6 py-6 text-sm text-charcoal md:px-10">© {site.name}</p>
+        <div className="mx-auto flex max-w-7xl flex-col gap-3 px-6 py-6 sm:flex-row sm:items-center sm:justify-between md:px-10">
+          <p className="text-sm text-charcoal">© {site.name}</p>
+          <CookieSettingsButton />
+        </div>
       </div>
     </footer>
   );

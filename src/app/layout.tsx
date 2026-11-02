@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Cormorant_Garamond, Geist } from "next/font/google";
+import { Analytics } from "@/components/analytics";
 import { WhatsAppButton } from "@/components/whatsapp-button";
 import { contact, getInstagramUrl, getWhatsAppHref, site } from "@/config/site";
 import { services } from "@/content/home";
@@ -128,6 +129,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         </a>
         {children}
         <WhatsAppButton />
+        <Analytics measurementId={process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID} />
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(organizationJsonLd()) }}
