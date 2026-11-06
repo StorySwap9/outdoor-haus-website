@@ -7,11 +7,13 @@ import {
   ANALYTICS_CONSENT_KEY,
   COOKIE_SETTINGS_EVENT,
   analyticsEventForClick,
+  clearAnalyticsCookies,
   flushAnalyticsQueue,
   installDataLayerGuard,
   measurementIdFrom,
   onConsentChanged,
   parseConsent,
+  shouldReloadAfterDecline,
   trackClick,
   trackPageView,
   type AnalyticsConsent,
@@ -35,7 +37,9 @@ function ConsentChoice({
 }) {
   return (
     <div
-      role="region"
+      id="cookie-settings"
+      role="dialog"
+      aria-modal="false"
       aria-label="Cookie settings"
       className="fixed inset-x-0 bottom-20 z-20 border-t border-charcoal/10 bg-sand md:bottom-0"
     >
@@ -67,14 +71,19 @@ function ConsentChoice({
   );
 }
 
-export function CookieSettingsButton() {
+export function CookieSettingsButton({ measurementId }: { measurementId?: string }) {
+  if (!measurementIdFrom(measurementId)) return null;
+
   return (
     <button
       type="button"
-      className="text-sm text-charcoal underline-offset-4 hover:underline"
-      onClick={() => window.dispatchEvent(new Event(COOKIE_SETTINGS_EVENT))}
+      className="inline-flex min-h-11 items-center text-sm text-charcoal underline-offset-4 hover:underline"
+      aria-haspopup="dialog"
+      onClick={(event) => {
+        window.dispatchEvent(new CustomEvent(COOKIE_SETTINGS_EVENT, { detail: event.currentTarget }));
+      }}
     >
-      Cookie settings
+      Cookie Settings
     </button>
   );
 }
@@ -83,6 +92,7 @@ export function Analytics({ measurementId }: { measurementId?: string }) {
   const id = measurementIdFrom(measurementId);
   const pathname = usePathname();
   const declineRef = useRef<HTMLButtonElement>(null);
+  const returnFocusRef = useRef<HTMLElement | null>(null);
   const [consent, setConsent] = useState<AnalyticsConsent | null | "unknown">("unknown");
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [configReady, setConfigReady] = useState(false);
@@ -95,19 +105,54 @@ export function Analytics({ measurementId }: { measurementId?: string }) {
     } catch {
       stored = null;
     }
+    if (stored === "denied") {
+      onConsentChanged("denied", id);
+      clearAnalyticsCookies(id);
+    }
     // The saved choice exists only in the browser, so it cannot be read during server render.
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setConsent(stored);
-  }, []);
+  }, [id]);
 
   useEffect(() => {
-    function openSettings() {
+    function openSettings(event: Event) {
+      returnFocusRef.current =
+        event instanceof CustomEvent && event.detail instanceof HTMLElement ? event.detail : null;
       setSettingsOpen(true);
     }
 
     window.addEventListener(COOKIE_SETTINGS_EVENT, openSettings);
     return () => window.removeEventListener(COOKIE_SETTINGS_EVENT, openSettings);
   }, []);
+
+  useEffect(() => {
+    if (!settingsOpen || consent === null || consent === "unknown") return;
+
+    function onKey(event: KeyboardEvent) {
+      if (event.key === "Escape") {
+        setSettingsOpen(false);
+        returnFocusRef.current?.focus();
+        return;
+      }
+      if (event.key !== "Tab") return;
+      const dialog = document.getElementById("cookie-settings");
+      if (!dialog) return;
+      const items = [...dialog.querySelectorAll<HTMLElement>("button")];
+      const first = items[0];
+      const last = items[items.length - 1];
+      if (!first || !last) return;
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    }
+
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [consent, settingsOpen]);
 
   useEffect(() => {
     if (!settingsOpen) return;
@@ -141,10 +186,17 @@ export function Analytics({ measurementId }: { measurementId?: string }) {
   if (!id) return null;
 
   function choose(value: AnalyticsConsent) {
+    const reload = shouldReloadAfterDecline(consent, value);
     if (!rememberConsent(value)) return;
     onConsentChanged(value, id);
+    if (value === "denied") clearAnalyticsCookies(id);
     setConsent(value);
     setSettingsOpen(false);
+    if (reload) {
+      window.location.reload();
+      return;
+    }
+    returnFocusRef.current?.focus();
   }
 
   const showChoice = consent === null || settingsOpen;
@@ -155,7 +207,7 @@ export function Analytics({ measurementId }: { measurementId?: string }) {
       {consent === "granted" ? (
         <>
           <Script id="outdoor-haus-ga-config" strategy="afterInteractive" onReady={() => setConfigReady(true)}>
-            {`window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}window.gtag=gtag;gtag('js',new Date());gtag('config','${id}',{send_page_view:false,allow_google_signals:false,allow_ad_personalization_signals:false});`}
+            {`window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}window.gtag=gtag;gtag('consent','default',{analytics_storage:'granted',ad_storage:'denied',ad_user_data:'denied',ad_personalization:'denied',functionality_storage:'denied',personalization_storage:'denied'});gtag('js',new Date());gtag('config','${id}',{send_page_view:false,page_location:location.origin+location.pathname,page_path:location.pathname,allow_google_signals:false,allow_ad_personalization_signals:false});`}
           </Script>
           <Script
             id="outdoor-haus-ga"

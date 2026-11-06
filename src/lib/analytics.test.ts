@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   ANALYTICS_CONSENT_KEY,
   analyticsEventForClick,
+  clearAnalyticsCookies,
   flushAnalyticsQueue,
   installDataLayerGuard,
   measurementIdFrom,
@@ -10,6 +11,7 @@ import {
   parseConsent,
   resetAnalyticsStateForTests,
   sanitizePath,
+  shouldReloadAfterDecline,
   trackGenerateLead,
   trackPageView,
 } from "@/lib/analytics";
@@ -35,13 +37,13 @@ describe("measurement id", () => {
 describe("page location", () => {
   it("removes query strings and hashes before a page view", () => {
     expect(sanitizePath("/contact?email=ada@example.com#note")).toBe("/contact");
-    expect(
-      pageViewPayload("https://outdoorhaus.ae", "/services/pergolas?phone=971500000000", "Pergolas"),
-    ).toEqual({
+    expect(pageViewPayload("https://outdoorhaus.ae", "/services/pergolas?phone=971500000000")).toEqual({
       page_path: "/services/pergolas",
       page_location: "https://outdoorhaus.ae/services/pergolas",
-      page_title: "Pergolas",
     });
+    expect(JSON.stringify(pageViewPayload("https://outdoorhaus.ae", "/services/pergolas?phone=971500000000"))).not.toContain(
+      "971",
+    );
   });
 
   it("drops a path that still contains an email", () => {
@@ -158,7 +160,6 @@ describe("sending", () => {
         {
           page_path: "/services/pergolas",
           page_location: "https://outdoorhaus.ae/services/pergolas",
-          page_title: "Pergolas",
         },
       ],
     ]);
@@ -217,5 +218,141 @@ describe("analytics payload guard", () => {
     };
     expect(flushAnalyticsQueue()).toBe(false);
     expect((window as unknown as Record<string, unknown>)["ga-disable-G-29E2BTSRST"]).toBe(true);
+  });
+
+  it("stops later events after a withdrawal and does not emit another page view", () => {
+    const calls: unknown[][] = [];
+    vi.stubGlobal("window", {
+      localStorage: {
+        getItem: (key: string) => (key === ANALYTICS_CONSENT_KEY ? "granted" : null),
+      },
+      location: {
+        origin: "https://outdoorhaus.ae",
+        pathname: "/contact",
+        hostname: "outdoorhaus.ae",
+        protocol: "https:",
+      },
+      document: { title: "Consultation" },
+      gtag: (...args: unknown[]) => {
+        calls.push(args);
+      },
+    });
+
+    expect(trackPageView("/contact")).toBe(true);
+    onConsentChanged("denied", "G-29E2BTSRST");
+    expect(trackPageView("/services/pergolas")).toBe(false);
+    expect(trackGenerateLead()).toBe(false);
+    expect(calls.filter((call) => call[0] === "event")).toEqual([
+      [
+        "event",
+        "page_view",
+        {
+          page_path: "/contact",
+          page_location: "https://outdoorhaus.ae/contact",
+        },
+      ],
+    ]);
+    expect(calls.at(-1)?.[0]).toBe("consent");
+    expect(JSON.stringify(calls.at(-1))).not.toContain("page_view");
+  });
+
+  it("keeps only approved events and strips personal parameters", () => {
+    const dataLayer: unknown[] = [];
+    vi.stubGlobal("window", { dataLayer });
+    installDataLayerGuard();
+
+    window.dataLayer?.push(["event", "scroll"] as never);
+    window.dataLayer?.push(["event", "user_engagement"] as never);
+    window.dataLayer?.push(
+      ["event", "click", { link_url: "https://wa.me/971585758644?text=Hello" }] as never,
+    );
+    window.dataLayer?.push(
+      ["event", "generate_lead", { email: "ada@example.com", phone: "971500000000", message: "Terrace" }] as never,
+    );
+    window.dataLayer?.push(
+      ["event", "consultation_click", { page_location: "https://outdoorhaus.ae/contact?name=Ada" }] as never,
+    );
+    window.dataLayer?.push(
+      ["event", "whatsapp_click", { link_url: "https://wa.me/971585758644?text=Hello" }] as never,
+    );
+    window.dataLayer?.push([
+      "event",
+      "page_view",
+      {
+        page_path: "/contact?email=ada@example.com",
+        page_location: "https://outdoorhaus.ae/contact?email=ada@example.com",
+        page_title: "Ada Example",
+      },
+    ] as never);
+    window.dataLayer?.push([
+      "config",
+      "G-29E2BTSRST",
+      {
+        send_page_view: true,
+        page_location: "https://outdoorhaus.ae/?phone=971500000000",
+        user_id: "ada@example.com",
+      },
+    ] as never);
+
+    expect([...dataLayer]).toEqual([
+      ["event", "generate_lead"],
+      ["event", "consultation_click"],
+      ["event", "whatsapp_click"],
+      [
+        "event",
+        "page_view",
+        {
+          page_path: "/contact",
+          page_location: "https://outdoorhaus.ae/contact",
+        },
+      ],
+      [
+        "config",
+        "G-29E2BTSRST",
+        {
+          send_page_view: false,
+          allow_google_signals: false,
+          allow_ad_personalization_signals: false,
+          page_location: "https://outdoorhaus.ae/",
+        },
+      ],
+    ]);
+    expect(JSON.stringify(dataLayer)).not.toContain("ada@");
+    expect(JSON.stringify(dataLayer)).not.toContain("971");
+    expect(JSON.stringify(dataLayer)).not.toContain("wa.me");
+    expect(JSON.stringify(dataLayer)).not.toContain("Terrace");
+  });
+
+  it("deletes Google Analytics cookies and leaves unrelated cookies", () => {
+    let cookie = "_ga=GA1.1.111; _ga_29E2BTSRST=GS1.1; _gid=GA1.1; theme=sand";
+    const documentStub = {
+      get cookie() {
+        return cookie;
+      },
+      set cookie(value: string) {
+        const name = value.split("=")[0]?.trim() ?? "";
+        cookie = cookie
+          .split(";")
+          .map((part) => part.trim())
+          .filter((part) => part && !part.startsWith(`${name}=`))
+          .join("; ");
+      },
+    };
+    vi.stubGlobal("document", documentStub);
+    vi.stubGlobal("window", {
+      location: { hostname: "outdoorhaus.ae", protocol: "https:" },
+    });
+
+    clearAnalyticsCookies("G-29E2BTSRST");
+    expect(cookie).toBe("theme=sand");
+  });
+});
+
+describe("consent withdrawal", () => {
+  it("reloads only when a visitor changes an existing allow decision to decline", () => {
+    expect(shouldReloadAfterDecline("granted", "denied")).toBe(true);
+    expect(shouldReloadAfterDecline("denied", "denied")).toBe(false);
+    expect(shouldReloadAfterDecline(null, "denied")).toBe(false);
+    expect(shouldReloadAfterDecline("denied", "granted")).toBe(false);
   });
 });

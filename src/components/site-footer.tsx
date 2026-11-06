@@ -65,7 +65,7 @@ export function SiteFooter() {
       <div className="border-t border-charcoal/10">
         <div className="mx-auto flex max-w-7xl flex-col gap-3 px-6 py-6 sm:flex-row sm:items-center sm:justify-between md:px-10">
           <p className="text-sm text-charcoal">© {site.name}</p>
-          <CookieSettingsButton />
+          <CookieSettingsButton measurementId={process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID} />
         </div>
       </div>
     </footer>
