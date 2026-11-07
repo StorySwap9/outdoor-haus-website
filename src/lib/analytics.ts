@@ -20,6 +20,7 @@ export type AnalyticsEventName = AnalyticsClickEvent | "generate_lead" | "page_v
 export type PageViewPayload = {
   page_path: string;
   page_location: string;
+  page_referrer?: string;
 };
 
 declare global {
@@ -54,7 +55,18 @@ export function sanitizePath(input: string) {
   return path;
 }
 
-export function pageViewPayload(origin: string, pathname: string): PageViewPayload | null {
+export function sanitizeReferrer(value: string) {
+  if (!value) return "";
+  const cleaned = cleanLocation(value);
+  if (cleaned) return cleaned;
+  try {
+    return value ? new URL(value).origin : "";
+  } catch {
+    return "";
+  }
+}
+
+export function pageViewPayload(origin: string, pathname: string, referrer = ""): PageViewPayload | null {
   const pagePath = sanitizePath(pathname);
   if (!pagePath) return null;
 
@@ -70,10 +82,13 @@ export function pageViewPayload(origin: string, pathname: string): PageViewPaylo
     return null;
   }
 
-  return {
+  const payload: PageViewPayload = {
     page_path: pagePath,
     page_location: pageLocation,
   };
+  const pageReferrer = sanitizeReferrer(referrer);
+  if (pageReferrer && !containsPersonalData(pageReferrer)) payload.page_referrer = pageReferrer;
+  return payload;
 }
 
 export function isWhatsAppHref(href: string) {
@@ -93,12 +108,7 @@ export function analyticsEventForClick(href: string, text: string): AnalyticsCli
 
 let lastPagePath = "";
 let pendingLead = false;
-let guardInstalled = false;
 let analyticsStopped = false;
-
-function isArgumentsObject(value: unknown) {
-  return Object.prototype.toString.call(value) === "[object Arguments]";
-}
 
 function containsPersonalData(value: string) {
   if (/wa\.me|whatsapp\.com/i.test(value)) return true;
@@ -162,6 +172,10 @@ export function allowAnalyticsCommand(command: unknown[]) {
       const location = cleanLocation(params.page_location);
       if (location) safe.page_location = location;
     }
+    if (typeof params.page_referrer === "string") {
+      const referrer = sanitizeReferrer(params.page_referrer);
+      if (referrer && !containsPersonalData(referrer)) safe.page_referrer = referrer;
+    }
     return ["config", first, safe];
   }
 
@@ -175,36 +189,47 @@ export function allowAnalyticsCommand(command: unknown[]) {
 
   if (name === "event") {
     if (typeof first !== "string" || !allowedEvents.has(first)) return null;
-    if (first !== "page_view") return ["event", first];
     const params =
       second && typeof second === "object" && !Array.isArray(second)
         ? (second as Record<string, unknown>)
         : {};
-    const path = typeof params.page_path === "string" ? sanitizePath(params.page_path) : null;
-    const location = typeof params.page_location === "string" ? cleanLocation(params.page_location) : null;
-    if (!path || !location) return null;
-    return ["event", "page_view", { page_path: path, page_location: location }];
+    const safe: Record<string, string> = {};
+    if (typeof params.page_path === "string") {
+      const path = sanitizePath(params.page_path);
+      if (path) safe.page_path = path;
+    }
+    if (typeof params.page_location === "string") {
+      const location = cleanLocation(params.page_location);
+      if (location) safe.page_location = location;
+    }
+    if (typeof params.page_referrer === "string") {
+      const referrer = sanitizeReferrer(params.page_referrer);
+      if (referrer && !containsPersonalData(referrer)) safe.page_referrer = referrer;
+    }
+    if (params.transport_type === "beacon") safe.transport_type = "beacon";
+    if (first === "page_view") {
+      if (!safe.page_path || !safe.page_location) return null;
+      return ["event", "page_view", safe];
+    }
+    return Object.keys(safe).length > 0 ? ["event", first, safe] : ["event", first];
   }
 
   return null;
 }
 
 export function installDataLayerGuard() {
-  if (typeof window === "undefined" || guardInstalled) return;
-  const dataLayer = (window.dataLayer = window.dataLayer || []);
-  const original = dataLayer.push.bind(dataLayer);
-  dataLayer.push = ((...args: unknown[]) => {
-    const command =
-      args.length === 1 && isArgumentsObject(args[0])
-        ? Array.from(args[0] as ArrayLike<unknown>)
-        : args.length === 1 && Array.isArray(args[0])
-          ? args[0]
-          : args;
-    const cleaned = allowAnalyticsCommand(command);
-    if (!cleaned) return dataLayer.length;
-    return original(cleaned);
-  }) as typeof dataLayer.push;
-  guardInstalled = true;
+  if (typeof window === "undefined" || typeof window.gtag !== "function") return;
+  const current = window.gtag as typeof window.gtag & { __ohGuarded?: boolean };
+  if (current.__ohGuarded) return;
+  const guarded = ((...args: unknown[]) => {
+    const cleaned = allowAnalyticsCommand(args);
+    if (!cleaned) return;
+    // Call the real gtag function so it queues a genuine Arguments object.
+    // Wrapping dataLayer.push itself stops gtag from sending later hits.
+    return current.apply(window, cleaned as []);
+  }) as typeof window.gtag & { __ohGuarded?: boolean };
+  guarded.__ohGuarded = true;
+  window.gtag = guarded;
 }
 
 export function clearAnalyticsCookies(measurementId: string | null) {
@@ -266,21 +291,30 @@ function consentGranted() {
   }
 }
 
+function emit(name: AnalyticsEventName, params: Record<string, string>) {
+  window.gtag?.("event", name, { ...params, transport_type: "beacon" });
+}
+
 function send(name: Exclude<AnalyticsEventName, "page_view">) {
   if (!consentGranted() || typeof window.gtag !== "function") return false;
-  const payload = pageViewPayload(window.location.origin, window.location.pathname);
-  if (payload) window.gtag("set", { page_location: payload.page_location });
-  window.gtag("event", name);
+  installDataLayerGuard();
+  const payload = pageViewPayload(
+    window.location.origin,
+    window.location.pathname,
+    window.document.referrer,
+  );
+  if (payload) emit(name, payload);
+  else emit(name, {});
   return true;
 }
 
 export function trackPageView(pathname: string) {
   if (!consentGranted() || typeof window.gtag !== "function") return false;
-  const payload = pageViewPayload(window.location.origin, pathname);
+  installDataLayerGuard();
+  const payload = pageViewPayload(window.location.origin, pathname, window.document.referrer);
   if (!payload || lastPagePath === payload.page_path) return false;
   lastPagePath = payload.page_path;
-  window.gtag("set", { page_location: payload.page_location });
-  window.gtag("event", "page_view", payload);
+  emit("page_view", payload);
   return true;
 }
 
@@ -306,6 +340,5 @@ export function flushAnalyticsQueue() {
 export function resetAnalyticsStateForTests() {
   lastPagePath = "";
   pendingLead = false;
-  guardInstalled = false;
   analyticsStopped = false;
 }

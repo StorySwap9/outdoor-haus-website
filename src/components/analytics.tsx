@@ -160,8 +160,8 @@ export function Analytics({ measurementId }: { measurementId?: string }) {
   }, [settingsOpen]);
 
   useLayoutEffect(() => {
-    if (consent === "granted") installDataLayerGuard();
-  }, [consent]);
+    if (consent === "granted" && libraryReady) installDataLayerGuard();
+  }, [consent, libraryReady]);
 
   useEffect(() => {
     function onClick(event: MouseEvent) {
@@ -207,7 +207,7 @@ export function Analytics({ measurementId }: { measurementId?: string }) {
       {consent === "granted" ? (
         <>
           <Script id="outdoor-haus-ga-config" strategy="afterInteractive" onReady={() => setConfigReady(true)}>
-            {`window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}window.gtag=gtag;gtag('consent','default',{analytics_storage:'granted',ad_storage:'denied',ad_user_data:'denied',ad_personalization:'denied',functionality_storage:'denied',personalization_storage:'denied'});gtag('js',new Date());gtag('config','${id}',{send_page_view:false,page_location:location.origin+location.pathname,page_path:location.pathname,allow_google_signals:false,allow_ad_personalization_signals:false});`}
+            {`window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}window.gtag=gtag;gtag('consent','default',{analytics_storage:'granted',ad_storage:'denied',ad_user_data:'denied',ad_personalization:'denied',functionality_storage:'denied',personalization_storage:'denied'});gtag('js',new Date());gtag('config','${id}',{send_page_view:false,page_location:location.origin+location.pathname,page_path:location.pathname,page_referrer:(function(){try{if(!document.referrer)return '';var referrer=new URL(document.referrer);return referrer.origin+referrer.pathname}catch(e){return ''}})(),allow_google_signals:false,allow_ad_personalization_signals:false});`}
           </Script>
           <Script
             id="outdoor-haus-ga"

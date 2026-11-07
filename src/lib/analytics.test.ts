@@ -16,6 +16,10 @@ import {
   trackPageView,
 } from "@/lib/analytics";
 
+function queuedCommands(dataLayer: unknown[]) {
+  return dataLayer.map((entry) => Array.from(entry as ArrayLike<unknown>));
+}
+
 afterEach(() => {
   resetAnalyticsStateForTests();
   vi.unstubAllGlobals();
@@ -40,6 +44,17 @@ describe("page location", () => {
     expect(pageViewPayload("https://outdoorhaus.ae", "/services/pergolas?phone=971500000000")).toEqual({
       page_path: "/services/pergolas",
       page_location: "https://outdoorhaus.ae/services/pergolas",
+    });
+    expect(
+      pageViewPayload(
+        "https://outdoorhaus.ae",
+        "/contact",
+        "https://outdoorhaus.ae/?email=ada@example.com&phone=971500000000",
+      ),
+    ).toEqual({
+      page_path: "/contact",
+      page_location: "https://outdoorhaus.ae/contact",
+      page_referrer: "https://outdoorhaus.ae/",
     });
     expect(JSON.stringify(pageViewPayload("https://outdoorhaus.ae", "/services/pergolas?phone=971500000000"))).not.toContain(
       "971",
@@ -80,7 +95,7 @@ describe("sending", () => {
     expect(trackPageView("/contact")).toBe(false);
   });
 
-  it("sends a successful lead with no personal fields and strips the page query", () => {
+  it("sends a successful lead with no personal fields and strips the page query", async () => {
     const calls: unknown[][] = [];
     vi.stubGlobal("window", {
       localStorage: {
@@ -97,9 +112,17 @@ describe("sending", () => {
     });
 
     expect(trackGenerateLead()).toBe(true);
+    await new Promise((resolve) => setTimeout(resolve, 0));
     expect(calls).toEqual([
-      ["set", { page_location: "https://outdoorhaus.ae/contact" }],
-      ["event", "generate_lead"],
+      [
+        "event",
+        "generate_lead",
+        {
+          page_path: "/contact",
+          page_location: "https://outdoorhaus.ae/contact",
+          transport_type: "beacon",
+        },
+      ],
     ]);
     expect(JSON.stringify(calls)).not.toContain("ada@");
     expect(JSON.stringify(calls)).not.toContain("971");
@@ -107,7 +130,7 @@ describe("sending", () => {
     vi.unstubAllGlobals();
   });
 
-  it("holds a lead until analytics is ready, then sends it once", () => {
+  it("holds a lead until analytics is ready, then sends it once", async () => {
     const calls: unknown[][] = [];
     const windowValue: {
       localStorage: { getItem: (key: string) => string | null };
@@ -128,16 +151,24 @@ describe("sending", () => {
       calls.push(args);
     };
     expect(flushAnalyticsQueue()).toBe(true);
+    await new Promise((resolve) => setTimeout(resolve, 0));
     expect(flushAnalyticsQueue()).toBe(false);
     expect(calls).toEqual([
-      ["set", { page_location: "https://outdoorhaus.ae/contact" }],
-      ["event", "generate_lead"],
+      [
+        "event",
+        "generate_lead",
+        {
+          page_path: "/contact",
+          page_location: "https://outdoorhaus.ae/contact",
+          transport_type: "beacon",
+        },
+      ],
     ]);
 
     vi.unstubAllGlobals();
   });
 
-  it("records one page view per path", () => {
+  it("records one page view per path", async () => {
     const calls: unknown[][] = [];
     vi.stubGlobal("window", {
       localStorage: {
@@ -151,15 +182,16 @@ describe("sending", () => {
     });
 
     expect(trackPageView("/services/pergolas?utm_email=ada@example.com")).toBe(true);
+    await new Promise((resolve) => setTimeout(resolve, 0));
     expect(trackPageView("/services/pergolas")).toBe(false);
     expect(calls).toEqual([
-      ["set", { page_location: "https://outdoorhaus.ae/services/pergolas" }],
       [
         "event",
         "page_view",
         {
           page_path: "/services/pergolas",
           page_location: "https://outdoorhaus.ae/services/pergolas",
+          transport_type: "beacon",
         },
       ],
     ]);
@@ -168,28 +200,35 @@ describe("sending", () => {
   });
 });
 
+function installStubGtag(dataLayer: unknown[]) {
+  function gtag(this: unknown, ...args: unknown[]) {
+    dataLayer.push(args);
+  }
+  vi.stubGlobal("window", { dataLayer, gtag });
+}
+
 describe("analytics payload guard", () => {
   it("drops WhatsApp URLs and strips personal query strings", () => {
     const dataLayer: unknown[] = [];
-    vi.stubGlobal("window", { dataLayer });
+    installStubGtag(dataLayer);
     installDataLayerGuard();
 
-    window.dataLayer?.push(
-      ["event", "click", { link_url: "https://wa.me/971585758644?text=Hello%20there" }] as never,
+    window.gtag?.(
+      "event",
+      "click",
+      { link_url: "https://wa.me/971585758644?text=Hello%20there" },
     );
-    window.dataLayer?.push(
-      [
-        "event",
-        "page_view",
-        {
-          page_path: "/contact?email=ada@example.com",
-          page_location: "https://outdoorhaus.ae/contact?email=ada@example.com&phone=971500000000",
-        },
-      ] as never,
+    window.gtag?.(
+      "event",
+      "page_view",
+      {
+        page_path: "/contact?email=ada@example.com",
+        page_location: "https://outdoorhaus.ae/contact?email=ada@example.com&phone=971500000000",
+      },
     );
-    window.dataLayer?.push(["event", "whatsapp_click"] as never);
+    window.gtag?.("event", "whatsapp_click");
 
-    expect([...dataLayer]).toEqual([
+    expect(queuedCommands(dataLayer)).toEqual([
       [
         "event",
         "page_view",
@@ -220,7 +259,7 @@ describe("analytics payload guard", () => {
     expect((window as unknown as Record<string, unknown>)["ga-disable-G-29E2BTSRST"]).toBe(true);
   });
 
-  it("stops later events after a withdrawal and does not emit another page view", () => {
+  it("stops later events after a withdrawal and does not emit another page view", async () => {
     const calls: unknown[][] = [];
     vi.stubGlobal("window", {
       localStorage: {
@@ -239,6 +278,7 @@ describe("analytics payload guard", () => {
     });
 
     expect(trackPageView("/contact")).toBe(true);
+    await new Promise((resolve) => setTimeout(resolve, 0));
     onConsentChanged("denied", "G-29E2BTSRST");
     expect(trackPageView("/services/pergolas")).toBe(false);
     expect(trackGenerateLead()).toBe(false);
@@ -249,6 +289,7 @@ describe("analytics payload guard", () => {
         {
           page_path: "/contact",
           page_location: "https://outdoorhaus.ae/contact",
+          transport_type: "beacon",
         },
       ],
     ]);
@@ -258,45 +299,41 @@ describe("analytics payload guard", () => {
 
   it("keeps only approved events and strips personal parameters", () => {
     const dataLayer: unknown[] = [];
-    vi.stubGlobal("window", { dataLayer });
+    installStubGtag(dataLayer);
     installDataLayerGuard();
 
-    window.dataLayer?.push(["event", "scroll"] as never);
-    window.dataLayer?.push(["event", "user_engagement"] as never);
-    window.dataLayer?.push(
-      ["event", "click", { link_url: "https://wa.me/971585758644?text=Hello" }] as never,
-    );
-    window.dataLayer?.push(
-      ["event", "generate_lead", { email: "ada@example.com", phone: "971500000000", message: "Terrace" }] as never,
-    );
-    window.dataLayer?.push(
-      ["event", "consultation_click", { page_location: "https://outdoorhaus.ae/contact?name=Ada" }] as never,
-    );
-    window.dataLayer?.push(
-      ["event", "whatsapp_click", { link_url: "https://wa.me/971585758644?text=Hello" }] as never,
-    );
-    window.dataLayer?.push([
-      "event",
-      "page_view",
-      {
-        page_path: "/contact?email=ada@example.com",
-        page_location: "https://outdoorhaus.ae/contact?email=ada@example.com",
-        page_title: "Ada Example",
-      },
-    ] as never);
-    window.dataLayer?.push([
-      "config",
-      "G-29E2BTSRST",
-      {
-        send_page_view: true,
-        page_location: "https://outdoorhaus.ae/?phone=971500000000",
-        user_id: "ada@example.com",
-      },
-    ] as never);
+    window.gtag?.("event", "scroll");
+    window.gtag?.("event", "user_engagement");
+    window.gtag?.("event", "click", { link_url: "https://wa.me/971585758644?text=Hello" });
+    window.gtag?.("event", "generate_lead", {
+      email: "ada@example.com",
+      phone: "971500000000",
+      message: "Terrace",
+    });
+    window.gtag?.("event", "consultation_click", {
+      page_location: "https://outdoorhaus.ae/contact?name=Ada",
+    });
+    window.gtag?.("event", "whatsapp_click", {
+      link_url: "https://wa.me/971585758644?text=Hello",
+    });
+    window.gtag?.("event", "page_view", {
+      page_path: "/contact?email=ada@example.com",
+      page_location: "https://outdoorhaus.ae/contact?email=ada@example.com",
+      page_title: "Ada Example",
+    });
+    window.gtag?.("config", "G-29E2BTSRST", {
+      send_page_view: true,
+      page_location: "https://outdoorhaus.ae/?phone=971500000000",
+      user_id: "ada@example.com",
+    });
 
-    expect([...dataLayer]).toEqual([
+    expect(queuedCommands(dataLayer)).toEqual([
       ["event", "generate_lead"],
-      ["event", "consultation_click"],
+      [
+        "event",
+        "consultation_click",
+        { page_location: "https://outdoorhaus.ae/contact" },
+      ],
       ["event", "whatsapp_click"],
       [
         "event",
