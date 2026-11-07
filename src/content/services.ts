@@ -50,6 +50,17 @@ export type ServicePageContent = {
   showSupportingImage: boolean;
   considerations: readonly ServiceConsideration[];
   sections: readonly ServiceSection[];
+  materials?: {
+    heading: string;
+    introduction: string;
+    options: readonly ServiceConsideration[];
+  };
+  process?: {
+    heading: string;
+    introduction: string;
+    steps: readonly { number: string; title: string; body: string }[];
+  };
+  consultationCta?: { heading: string; description: string; buttonLabel: string };
   faqs: readonly ServiceFaq[];
   linkLabel: string;
   linkText: string;
@@ -63,7 +74,7 @@ export const pergolaService = {
   eyebrow: "Pergolas",
   heading: "Pergola design and installation in Dubai.",
   lead: "A pergola earns its place when it tempers the sun for the hours a terrace is actually used, and when its proportions belong to the villa beside it.",
-  body: "Outdoor Haus designs and builds the frame as part of the outdoor room. Columns, beams, roof, and light are decided with the kitchen, the paving, and the garden, rather than set down as a separate product.",
+  body: "Outdoor Haus serves residential clients across Dubai, designing villa pergolas as part of the outdoor room. Columns, beams, roof, and light are decided with the kitchen, the paving, and the garden. Pergola design and installation in Dubai starts with how you want to use that space.",
   image: "/images/services/pergolas.jpg",
   fallback: "/placeholders/service-pergolas.png",
   imageAlt:
@@ -78,6 +89,32 @@ export const pergolaService = {
   imageNote:
     "These images are design concepts of a pergola, shown for illustration and not a completed installation.",
   showSupportingImage: true,
+  materials: {
+    heading: "Pergola Materials & Design Options",
+    introduction: "Outdoor shading should suit the villa, the climate, and the way you live outside. These are design options to explore, subject to project requirements and supplier confirmation; they are not all standard Outdoor Haus products.",
+    options: [
+      { title: "Aluminium Pergolas", body: "Powder-coated aluminium offers a contemporary appearance and low-maintenance finishes for modern residential outdoor spaces. The coating and detailing are selected for the exposure and design." },
+      { title: "Steel Pergola Structures", body: "Steel can suit engineered structural solutions and larger spans, depending on the structural design. Appropriate corrosion protection and careful connection detailing are essential." },
+      { title: "Timber-Look Finishes", body: "Aluminium or composite timber-look finishes can bring a warm, natural architectural appearance where suitable. Weather resistance and maintenance requirements guide the choice." },
+      { title: "Roofing & Shading Options", body: "Fixed or adjustable shading, insulated roof panels where appropriate, and integrated lighting and drainage can be considered together. The system follows the required shade, roof design, and supplier availability." },
+    ],
+  },
+  process: {
+    heading: "Our Pergola Design & Installation Process",
+    introduction: "From the first conversation to handover, the design and installation approach follows your villa and the agreed scope. Scope and cost are written down before construction begins.",
+    steps: [
+      { number: "01", title: "Initial Consultation", body: "Discuss your villa, intended use, design preferences, and budget." },
+      { number: "02", title: "Site Assessment", body: "Review dimensions, existing surfaces, access, and potential fixing locations. Supports and connections must be assessed against suitable load-bearing substrates or engineered foundations, not loose interlocking pavers." },
+      { number: "03", title: "Design & Material Selection", body: "Develop the proposed layout, finishes, roofing, and lighting options around the way you use the terrace." },
+      { number: "04", title: "Technical Coordination & Installation", body: "Coordinate structural requirements, building or community approvals where applicable, fabrication, and installation." },
+      { number: "05", title: "Final Inspection & Handover", body: "Review finishes, workmanship, and the completed installation together." },
+    ],
+  },
+  consultationCta: {
+    heading: "Planning a Pergola for Your Dubai Villa?",
+    description: "Tell us about your outdoor space. We'll help you explore the right pergola design, materials and installation approach for your home.",
+    buttonLabel: "Request a Pergola Consultation",
+  },
   considerations: [
     {
       title: "Shade",

@@ -83,6 +83,25 @@ export function ServicePage({ page }: { page: ServicePageContent }) {
           </section>
         ))}
 
+        {page.materials ? (
+          <section aria-labelledby="materials-heading" className="border-t border-charcoal/10">
+            <div className="mx-auto max-w-7xl px-6 py-16 md:px-10 md:py-24">
+              <h2 id="materials-heading" className="max-w-3xl font-serif text-4xl leading-tight font-medium tracking-tight text-charcoal md:text-5xl">
+                {page.materials.heading}
+              </h2>
+              <p className="mt-5 max-w-2xl text-base leading-relaxed text-charcoal md:text-lg">{page.materials.introduction}</p>
+              <ul className="mt-12 grid gap-10 md:grid-cols-2 md:gap-x-12 md:gap-y-12">
+                {page.materials.options.map((option) => (
+                  <li key={option.title} className="border-t border-charcoal/10 pt-6">
+                    <h3 className="font-serif text-2xl font-medium tracking-tight text-charcoal md:text-3xl">{option.title}</h3>
+                    <p className="mt-3 max-w-md text-base leading-relaxed text-charcoal">{option.body}</p>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </section>
+        ) : null}
+
         <section aria-labelledby="study-heading" className="border-t border-charcoal/10">
           <div className="mx-auto grid max-w-7xl gap-8 px-6 py-16 md:grid-cols-12 md:items-end md:px-10 md:py-24">
             {page.showSupportingImage ? (
@@ -173,15 +192,14 @@ export function ServicePage({ page }: { page: ServicePageContent }) {
                 id="service-process-heading"
                 className="max-w-3xl font-serif text-4xl leading-tight font-medium tracking-tight text-charcoal md:text-5xl"
               >
-                From the first visit to handover.
+                {page.process?.heading ?? "From the first visit to handover."}
               </h2>
               <p className="mt-5 max-w-2xl text-base leading-relaxed text-charcoal md:text-lg">
-                The sequence is the same whether the work is shade, a kitchen, paving, or the garden. Scope and
-                cost are written down before construction begins.
+                {page.process?.introduction ?? "The sequence is the same whether the work is shade, a kitchen, paving, or the garden. Scope and cost are written down before construction begins."}
               </p>
             </Reveal>
             <ol className="mt-12 grid grid-cols-1 gap-8 md:grid-cols-2 md:gap-x-8 md:gap-y-10 lg:grid-cols-5 lg:gap-6">
-              {processSteps.map((step) => (
+              {(page.process?.steps ?? processSteps).map((step) => (
                 <li key={step.number} className="border-t-2 border-sage pt-8">
                   <h3 className="font-serif text-2xl font-medium tracking-tight text-charcoal">
                     <span className="mb-4 block font-serif text-4xl leading-none text-sage">{step.number}</span>
@@ -218,7 +236,7 @@ export function ServicePage({ page }: { page: ServicePageContent }) {
           </div>
         </section>
 
-        <ConsultationCta prominent />
+        <ConsultationCta prominent {...page.consultationCta} />
       </main>
       <SiteFooter />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }} />
