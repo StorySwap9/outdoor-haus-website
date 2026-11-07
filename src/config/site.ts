@@ -24,6 +24,7 @@ export const navigation = [
   { href: "/services/pergolas", id: "nav-pergolas", label: "Pergolas" },
   { href: "/services/outdoor-kitchens", id: "nav-kitchens", label: "Kitchens", footerLabel: "Outdoor kitchens" },
   { href: "/services/landscaping", id: "nav-gardens", label: "Gardens" },
+  { href: "/services/outdoor-tiling", id: "nav-tiling", label: "Tiling", footerLabel: "Outdoor tiling" },
   { href: "/#projects", id: "projects", label: "Concepts", footerLabel: "Design Concepts" },
   { href: "/#about", id: "about", label: "About" },
   { href: "/contact", id: "contact", label: "Contact" },

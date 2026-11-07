@@ -83,6 +83,45 @@ export function ServicePage({ page }: { page: ServicePageContent }) {
           </section>
         ))}
 
+        <section aria-labelledby="study-heading" className="border-t border-charcoal/10">
+          <div className="mx-auto grid max-w-7xl gap-8 px-6 py-16 md:grid-cols-12 md:items-end md:px-10 md:py-24">
+            {page.showSupportingImage ? (
+              <figure className="min-w-0 md:col-span-7">
+                <div className="relative aspect-[3/2] overflow-hidden border border-charcoal/10">
+                  <PlaceholderImage
+                    src={supporting.src}
+                    alt={
+                      supporting.isPlaceholder
+                        ? "Placeholder drawing. Approved imagery has not been added yet."
+                        : page.supportingAlt
+                    }
+                    showLabel={supporting.isPlaceholder}
+                    imageClassName={page.supportingClassName}
+                    sizes="(min-width: 768px) 58vw, 100vw"
+                    quality={75}
+                  />
+                </div>
+              </figure>
+            ) : null}
+            <div className={page.showSupportingImage ? "min-w-0 md:col-span-4 md:col-start-9" : "min-w-0 md:col-span-7"}>
+              <h2
+                id="study-heading"
+                className="font-serif text-3xl leading-tight font-medium tracking-tight text-charcoal md:text-4xl"
+              >
+                {page.studyHeading}
+              </h2>
+              {page.showSupportingImage ? (
+                <p className="mt-5 max-w-md text-base leading-relaxed text-charcoal">{page.imageNote}</p>
+              ) : null}
+              <p className="mt-5 text-base leading-relaxed text-charcoal">
+                <Link href="/#services" className="underline-offset-4 hover:underline">
+                  Return to all services
+                </Link>
+              </p>
+            </div>
+          </div>
+        </section>
+
         <section aria-labelledby="questions-heading" className="border-t border-charcoal/10">
           <div className="mx-auto max-w-7xl px-6 py-16 md:px-10 md:py-24">
             <h2
@@ -91,13 +130,13 @@ export function ServicePage({ page }: { page: ServicePageContent }) {
             >
               Questions before a consultation.
             </h2>
-            <div className="mt-12 max-w-3xl divide-y divide-charcoal/10 border-t border-charcoal/10">
+            <div className="mt-12 max-w-2xl divide-y divide-charcoal/10 border-t border-charcoal/10">
               {page.faqs.map((faq) => (
                 <div key={faq.question} className="py-6">
                   <h3 className="font-serif text-2xl font-medium tracking-tight text-charcoal md:text-3xl">
                     {faq.question}
                   </h3>
-                  <p className="mt-3 text-base leading-relaxed text-charcoal">{faq.answer}</p>
+                  <p className="mt-3 max-w-2xl text-base leading-relaxed text-charcoal md:text-lg">{faq.answer}</p>
                 </div>
               ))}
             </div>
@@ -127,40 +166,6 @@ export function ServicePage({ page }: { page: ServicePageContent }) {
           </div>
         </section>
 
-        <section aria-labelledby="study-heading" className="border-t border-charcoal/10">
-          <div className="mx-auto grid max-w-7xl gap-8 px-6 py-16 md:grid-cols-12 md:items-end md:px-10 md:py-24">
-            <figure className="md:col-span-7">
-              <div className="relative aspect-[3/2] overflow-hidden border border-charcoal/10">
-                <PlaceholderImage
-                  src={supporting.src}
-                  alt={
-                    supporting.isPlaceholder
-                      ? "Placeholder drawing. Approved imagery has not been added yet."
-                      : page.supportingAlt
-                  }
-                  showLabel={supporting.isPlaceholder}
-                  imageClassName={page.supportingClassName}
-                  sizes="(min-width: 768px) 58vw, 100vw"
-                  quality={75}
-                />
-              </div>
-            </figure>
-            <div className="md:col-span-4 md:col-start-9">
-              <h2
-                id="study-heading"
-                className="font-serif text-3xl leading-tight font-medium tracking-tight text-charcoal md:text-4xl"
-              >
-                {page.studyHeading}
-              </h2>
-              <p className="mt-5 text-base leading-relaxed text-charcoal">
-                <Link href="/#services" className="underline-offset-4 hover:underline">
-                  Return to all services
-                </Link>
-              </p>
-            </div>
-          </div>
-        </section>
-
         <section aria-labelledby="service-process-heading" className="border-t border-charcoal/10">
           <div className="mx-auto max-w-7xl px-6 py-16 md:px-10 md:py-24">
             <Reveal>
@@ -171,11 +176,11 @@ export function ServicePage({ page }: { page: ServicePageContent }) {
                 From the first visit to handover.
               </h2>
               <p className="mt-5 max-w-2xl text-base leading-relaxed text-charcoal md:text-lg">
-                The sequence is the same whether the work is shade, a kitchen, or the garden. Scope and
+                The sequence is the same whether the work is shade, a kitchen, paving, or the garden. Scope and
                 cost are written down before construction begins.
               </p>
             </Reveal>
-            <ol className="mt-12 grid gap-8 md:grid-cols-5 md:gap-6">
+            <ol className="mt-12 grid grid-cols-1 gap-8 md:grid-cols-2 md:gap-x-8 md:gap-y-10 lg:grid-cols-5 lg:gap-6">
               {processSteps.map((step) => (
                 <li key={step.number} className="border-t-2 border-sage pt-8">
                   <h3 className="font-serif text-2xl font-medium tracking-tight text-charcoal">

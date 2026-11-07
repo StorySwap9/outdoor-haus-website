@@ -18,7 +18,7 @@ export function Process() {
           </h2>
         </Reveal>
 
-        <ol className="mt-12 grid gap-8 md:grid-cols-5 md:gap-6">
+        <ol className="mt-12 grid grid-cols-1 gap-8 md:grid-cols-2 md:gap-x-8 md:gap-y-10 lg:grid-cols-5 lg:gap-6">
           {processSteps.map((step, index) => (
             <li key={step.number}>
               <Reveal delay={index * 60} className="h-full">

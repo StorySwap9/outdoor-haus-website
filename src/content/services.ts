@@ -47,6 +47,7 @@ export type ServicePageContent = {
   supportingClassName: string;
   studyHeading: string;
   imageNote: string;
+  showSupportingImage: boolean;
   considerations: readonly ServiceConsideration[];
   sections: readonly ServiceSection[];
   faqs: readonly ServiceFaq[];
@@ -76,6 +77,7 @@ export const pergolaService = {
   studyHeading: "Shade drawn with the house.",
   imageNote:
     "These images are design concepts of a pergola, shown for illustration and not a completed installation.",
+  showSupportingImage: true,
   considerations: [
     {
       title: "Shade",
@@ -195,6 +197,7 @@ export const outdoorKitchenService = {
   studyHeading: "The terrace, arranged for cooking.",
   imageNote:
     "These images are design concepts of an outdoor kitchen, shown for illustration and not a completed installation.",
+  showSupportingImage: true,
   considerations: [
     {
       title: "Layout",
@@ -310,6 +313,7 @@ export const landscapingService = {
   studyHeading: "The garden, given a calm order.",
   imageNote:
     "These images are design concepts of a villa garden, shown for illustration and not a completed renovation.",
+  showSupportingImage: true,
   considerations: [
     {
       title: "Renovation",
@@ -356,7 +360,11 @@ export const landscapingService = {
         ],
         [
           text(
-            "Paving and decking are chosen for the ground, the use, and the care they will receive. Large-format porcelain, stone, timber, or another outdoor surface may be right for a terrace in the sun, or for the step from house to garden. Planters are built as edges that hold soil, rather than pots added once the paving is finished.",
+            "Paving and decking are chosen for the ground, the use, and the care they will receive. Large-format porcelain, stone, timber, or another outdoor surface may be right for a terrace in the sun, or for the step from house to garden. The ",
+          ),
+          link("/services/outdoor-tiling", "outdoor tiling"),
+          text(
+            " page describes how those surfaces are detailed. Planters are built as edges that hold soil, rather than pots added once the paving is finished.",
           ),
         ],
       ],
@@ -413,7 +421,143 @@ export const landscapingService = {
   linkText: "Paving, planting, and levels arranged so the garden has a calm order.",
 } as const satisfies ServicePageContent;
 
-export const servicePages = [pergolaService, outdoorKitchenService, landscapingService] as const;
+export const outdoorTilingService = {
+  path: "/services/outdoor-tiling",
+  seoTitle: "Outdoor Tiling & Porcelain Paving Dubai",
+  description:
+    "Outdoor tiling and porcelain paving for Dubai villa gardens, patios, and terraces. Finishes, drainage, and joints planned with the garden. Arrange a consultation.",
+  eyebrow: "Outdoor tiling",
+  heading: "Outdoor Tiling & Porcelain Paving in Dubai",
+  lead: "A terrace finds its calm in the ground: the size of the tile, the line of the joints, and the way water leaves the surface.",
+  body: "Porcelain is one outdoor surface for gardens, patios, and terraces. The finish, the format, and the build-up are chosen for the site, for how it is used, and for the care it will receive.",
+  image: "/images/projects/garden-courtyard.jpg",
+  fallback: "/placeholders/study-02.png",
+  imageAlt:
+    "Design concept of a garden courtyard paved with large square tiles, pebble joints, planted beds, and two fountains.",
+  imageClassName: "object-center",
+  supportingImage: "/images/services/landscaping.jpg",
+  supportingFallback: "/placeholders/service-landscape.png",
+  supportingAlt:
+    "Design concept of large-format terrace paving beside a lawn, with raised planters, steps, and a fire seat.",
+  supportingClassName: "object-[55%_center]",
+  studyHeading: "The ground, drawn with the garden.",
+  imageNote:
+    "These images are design concepts of outdoor paving, shown for illustration and not a completed installation.",
+  showSupportingImage: false,
+  considerations: [
+    {
+      title: "Formats",
+      body: "Large-format tiles can calm a broad terrace. A smaller format can follow a path or a change of level. The size is chosen with the joints and with the rooms that open onto the garden.",
+    },
+    {
+      title: "Finish",
+      body: "Tone, texture, and grip are chosen together. A surface walked on wet, including a pool edge, needs a different finish from a covered patio.",
+    },
+    {
+      title: "Substrate",
+      body: "The base has to be sound before a finish is set. Levels and thickness are resolved with the slab that is already there.",
+    },
+    {
+      title: "Drainage",
+      body: "A fall takes water away from the house and off the surface. Channels and outlets are drawn with the paving, rather than cut through it later.",
+    },
+    {
+      title: "Movement joints",
+      body: "Joints are placed where a long run needs to move, and where the terrace meets the house, a step, or another material.",
+    },
+    {
+      title: "Pattern",
+      body: "Joint lines, a border, or a change of material can mark a path, a threshold, or the edge between paving and lawn.",
+    },
+    {
+      title: "With the garden",
+      body: "Paving is coordinated with planters, planting, shade, and the kitchen when they share the same villa.",
+    },
+  ],
+  sections: [
+    {
+      id: "surfaces",
+      heading: "A floor for sun, water, and daily use.",
+      paragraphs: [
+        [
+          text(
+            "Outdoor porcelain is considered for villa gardens, patios, and terraces because a dense surface can take sun and daily use. Stone and other outdoor tiles are considered in the same conversation. The choice weighs the design, how the material lives in this climate, the care it asks, and the budget.",
+          ),
+        ],
+        [
+          text(
+            "Format follows the place. A large tile can quiet a broad terrace. A smaller one can turn a path or take up a change of level. Texture matters where people walk with wet feet: a finish with grip is specified for that condition, and a smoother surface may belong under cover. Porcelain is not, by itself, a non-slip material.",
+          ),
+        ],
+        [
+          text(
+            "Dust, washing, and the condition of the joints remain part of an outdoor floor. Porcelain is often straightforward to clean. Some stones ask for more attention. The consultation explains the care the chosen surface will actually receive.",
+          ),
+        ],
+      ],
+    },
+    {
+      id: "build-up",
+      heading: "The ground beneath the tile.",
+      paragraphs: [
+        [
+          text(
+            "The visit looks at the existing slab, the levels, and where water already goes. A sound base, a fall away from the house, and joints that allow movement are drawn before the tiles are set. The build-up follows that terrace. It is not one specification for every villa.",
+          ),
+        ],
+        [
+          text(
+            "Joint lines can run with the house, cross toward a lawn, or mark the step from an interior floor to the terrace. A change of format, a border, or a metal edge can make that transition clear. The pattern is coordinated with the ",
+          ),
+          link("/services/landscaping", "garden"),
+          text(", the "),
+          link("/services/pergolas", "pergola"),
+          text(", and the "),
+          link("/services/outdoor-kitchens", "outdoor kitchen"),
+          text(
+            " when they share the villa, so drainage, thresholds, and planting edges are settled together. Installation is then coordinated around that drawing.",
+          ),
+        ],
+      ],
+    },
+  ],
+  faqs: [
+    {
+      question: "Is porcelain a good surface for a Dubai terrace?",
+      answer:
+        "It often is, because it is dense and copes with sun and daily use. Stone and other outdoor tiles are considered for the same reasons. Design, durability, climate, maintenance, and budget decide the surface for that terrace.",
+    },
+    {
+      question: "Are outdoor tiles non-slip?",
+      answer:
+        "Grip depends on the finish and on where the tile is walked. A textured surface is considered beside a pool or wherever the terrace is often wet. A smoother finish may suit a covered patio. Slip resistance is specified for that place, rather than assumed from the material name.",
+    },
+    {
+      question: "How much care does outdoor porcelain need?",
+      answer:
+        "Dust, washing, and the joints are part of an outdoor floor. Porcelain is usually cleaned rather than treated, and the consultation explains what that care involves for the surface you choose. Some stones ask for more attention.",
+    },
+    {
+      question: "Can new tiles be laid over paving that is already there?",
+      answer:
+        "Often, when the base is sound and the levels still let water leave the terrace. Some floors need the old surface removed so the falls and the thickness can be set properly. The visit establishes which of those the slab requires.",
+    },
+    {
+      question: "How is the tiling coordinated with the rest of the garden?",
+      answer:
+        "The floor is drawn with the planting edges, the kitchen, and the shade when they share the villa. Thresholds, steps, drainage, and the line of the joints are settled together. A written scope follows before installation begins.",
+    },
+  ],
+  linkLabel: "Outdoor tiling",
+  linkText: "Porcelain and other outdoor surfaces detailed for the terrace, the patio, and the garden.",
+} as const satisfies ServicePageContent;
+
+export const servicePages = [
+  pergolaService,
+  outdoorKitchenService,
+  landscapingService,
+  outdoorTilingService,
+] as const;
 
 export function serviceMetadata(page: ServicePageContent): Metadata {
   const title = `${page.seoTitle} | ${site.name}`;

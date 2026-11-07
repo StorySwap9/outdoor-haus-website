@@ -58,6 +58,19 @@ export const services = [
     href: "/services/landscaping",
   },
   {
+    id: "outdoor-tiling",
+    title: "Outdoor Tiling",
+    description:
+      "Porcelain and other outdoor surfaces detailed for gardens, patios, and terraces, with falls, joints, and edges drawn into the plan.",
+    image: "/images/projects/garden-courtyard.jpg",
+    fallback: "/placeholders/study-02.png",
+    alt: "Design concept of a garden courtyard paved with large square tiles, pebble joints, planted beds, and two fountains.",
+    placeholderAlt:
+      "Placeholder drawing of a paved courtyard. Approved imagery has not been added yet.",
+    imageClassName: "object-center",
+    href: "/services/outdoor-tiling",
+  },
+  {
     id: "outdoor-features",
     title: "Outdoor Features",
     description:
