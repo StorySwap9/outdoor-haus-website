@@ -6,7 +6,7 @@ import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { site } from "@/config/site";
 import { processSteps } from "@/content/home";
-import { servicePages, type ServicePageContent } from "@/content/services";
+import { servicePages, type ServicePageContent, type TextPart } from "@/content/services";
 import { resolvePublicImage } from "@/lib/public-image";
 
 export function ServicePage({ page }: { page: ServicePageContent }) {
@@ -63,6 +63,43 @@ export function ServicePage({ page }: { page: ServicePageContent }) {
               <p className="mt-6 max-w-2xl text-base leading-relaxed text-charcoal md:text-lg">{page.lead}</p>
               <p className="mt-5 max-w-2xl text-base leading-relaxed text-charcoal md:text-lg">{page.body}</p>
               <p className="mt-6 max-w-2xl text-base leading-relaxed text-charcoal">{page.imageNote}</p>
+            </div>
+          </div>
+        </section>
+
+        {page.sections.map((section) => (
+          <section key={section.id} aria-labelledby={section.id} className="border-t border-charcoal/10">
+            <div className="mx-auto max-w-7xl px-6 py-16 md:px-10 md:py-24">
+              <h2
+                id={section.id}
+                className="max-w-3xl font-serif text-4xl leading-tight font-medium tracking-tight text-charcoal md:text-5xl"
+              >
+                {section.heading}
+              </h2>
+              {section.paragraphs.map((paragraph, index) => (
+                <RichParagraph key={`${section.id}-${index}`} parts={paragraph} />
+              ))}
+            </div>
+          </section>
+        ))}
+
+        <section aria-labelledby="questions-heading" className="border-t border-charcoal/10">
+          <div className="mx-auto max-w-7xl px-6 py-16 md:px-10 md:py-24">
+            <h2
+              id="questions-heading"
+              className="max-w-3xl font-serif text-4xl leading-tight font-medium tracking-tight text-charcoal md:text-5xl"
+            >
+              Questions before a consultation.
+            </h2>
+            <div className="mt-12 max-w-3xl divide-y divide-charcoal/10 border-t border-charcoal/10">
+              {page.faqs.map((faq) => (
+                <div key={faq.question} className="py-6">
+                  <h3 className="font-serif text-2xl font-medium tracking-tight text-charcoal md:text-3xl">
+                    {faq.question}
+                  </h3>
+                  <p className="mt-3 text-base leading-relaxed text-charcoal">{faq.answer}</p>
+                </div>
+              ))}
             </div>
           </div>
         </section>
@@ -181,5 +218,25 @@ export function ServicePage({ page }: { page: ServicePageContent }) {
       <SiteFooter />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }} />
     </>
+  );
+}
+
+function RichParagraph({ parts }: { parts: readonly TextPart[] }) {
+  return (
+    <p className="mt-5 max-w-2xl text-base leading-relaxed text-charcoal md:text-lg">
+      {parts.map((part, index) =>
+        part.kind === "link" ? (
+          <Link
+            key={`${part.href}-${index}`}
+            href={part.href}
+            className="underline decoration-charcoal/40 underline-offset-4 hover:decoration-charcoal"
+          >
+            {part.label}
+          </Link>
+        ) : (
+          <span key={index}>{part.value}</span>
+        ),
+      )}
+    </p>
   );
 }

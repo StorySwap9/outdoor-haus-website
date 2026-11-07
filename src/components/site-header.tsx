@@ -5,9 +5,9 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { navigation, site } from "@/config/site";
 
-function isCurrent(pathname: string, itemId: string, active: string) {
-  if (pathname === "/contact") return itemId === "contact";
-  if (pathname === "/") return active === itemId;
+function isCurrent(pathname: string, item: (typeof navigation)[number], active: string) {
+  if (item.href.startsWith("/services/") || item.href === "/contact") return pathname === item.href;
+  if (pathname === "/") return active === item.id;
   return false;
 }
 
@@ -31,7 +31,7 @@ export function SiteHeader() {
     }
 
     const elements = navigation
-      .filter((item) => item.id !== "contact")
+      .filter((item) => item.href.startsWith("/#"))
       .map((item) => document.getElementById(item.id))
       .filter((item): item is HTMLElement => item !== null);
 
@@ -123,7 +123,7 @@ export function SiteHeader() {
         </Link>
 
         <nav aria-label="Primary" className="hidden md:block">
-          <ul className="flex items-center gap-8">
+          <ul className="flex items-center gap-5 xl:gap-8">
             {navigation.map((item) => (
               <li key={item.id}>
                 <NavLink
@@ -132,7 +132,7 @@ export function SiteHeader() {
                   active={active}
                   onClick={() => setActive(item.id)}
                   className={`text-sm tracking-wide text-charcoal underline-offset-[0.45rem] transition-colors duration-300 hover:underline ${
-                    isCurrent(pathname, item.id, active)
+                    isCurrent(pathname, item, active)
                       ? "underline decoration-sage decoration-2"
                       : ""
                   }`}
@@ -206,12 +206,12 @@ function NavLink({
   className: string;
   onClick: () => void;
 }) {
-  const current = isCurrent(pathname, item.id, active);
-  const ariaCurrent = current ? (item.id === "contact" ? "page" : "location") : undefined;
+  const current = isCurrent(pathname, item, active);
+  const ariaCurrent = current ? (item.href.includes("#") ? "location" : "page") : undefined;
 
-  if (item.href === "/contact") {
+  if (!item.href.includes("#")) {
     return (
-      <Link href="/contact" aria-current={ariaCurrent} onClick={onClick} className={className}>
+      <Link href={item.href} aria-current={ariaCurrent} onClick={onClick} className={className}>
         {item.label}
       </Link>
     );

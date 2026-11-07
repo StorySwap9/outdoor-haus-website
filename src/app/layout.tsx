@@ -1,28 +1,14 @@
 import type { Metadata, Viewport } from "next";
-import { Cormorant_Garamond, Geist } from "next/font/google";
 import { Analytics } from "@/components/analytics";
 import { WhatsAppButton } from "@/components/whatsapp-button";
 import { contact, getInstagramUrl, getWhatsAppHref, site } from "@/config/site";
 import { services } from "@/content/home";
+import { cormorant, geistSans } from "./fonts";
 import "./globals.css";
-
-const geistSans = Geist({
-  variable: "--font-geist-sans",
-  subsets: ["latin"],
-  display: "swap",
-});
-
-const cormorant = Cormorant_Garamond({
-  variable: "--font-cormorant",
-  subsets: ["latin"],
-  weight: ["400", "500", "600"],
-  style: ["normal", "italic"],
-  display: "swap",
-});
 
 const title = "Pergola & Outdoor Kitchen Design in Dubai | Outdoor Haus";
 const description =
-  "Outdoor Haus designs and builds pergolas, outdoor kitchens, landscaping, and garden features for Dubai villa owners.";
+  "Outdoor Haus creates thoughtfully designed pergolas, outdoor kitchens and villa gardens in Dubai. Explore our outdoor living services and request a consultation.";
 
 export const metadata: Metadata = {
   metadataBase: new URL(site.url),
@@ -45,7 +31,7 @@ export const metadata: Metadata = {
     siteName: site.name,
   },
   twitter: {
-    card: "summary",
+    card: "summary_large_image",
     title,
     description,
   },

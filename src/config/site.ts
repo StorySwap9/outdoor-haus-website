@@ -21,8 +21,10 @@ export const contact = {
 
 export const navigation = [
   { href: "/#top", id: "top", label: "Home" },
-  { href: "/#services", id: "services", label: "Services" },
-  { href: "/#projects", id: "projects", label: "Design Concepts" },
+  { href: "/services/pergolas", id: "nav-pergolas", label: "Pergolas" },
+  { href: "/services/outdoor-kitchens", id: "nav-kitchens", label: "Kitchens", footerLabel: "Outdoor kitchens" },
+  { href: "/services/landscaping", id: "nav-gardens", label: "Gardens" },
+  { href: "/#projects", id: "projects", label: "Concepts", footerLabel: "Design Concepts" },
   { href: "/#about", id: "about", label: "About" },
   { href: "/contact", id: "contact", label: "Contact" },
 ] as const;

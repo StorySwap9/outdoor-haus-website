@@ -5,7 +5,7 @@ import { SiteHeader } from "@/components/site-header";
 import { getWhatsAppHref, site } from "@/config/site";
 
 const description =
-  "Request a consultation for a pergola, outdoor kitchen, or garden renovation at your Dubai villa.";
+  "Request a consultation for a pergola, outdoor kitchen, or villa garden in Dubai. Send the form or message Outdoor Haus on WhatsApp.";
 
 export const metadata: Metadata = {
   title: "Dubai Villa Outdoor Design Consultation",
@@ -20,11 +20,20 @@ export const metadata: Metadata = {
     locale: "en_AE",
     type: "website",
     siteName: site.name,
+    images: [
+      {
+        url: "/opengraph-image",
+        width: 1200,
+        height: 630,
+        alt: "Outdoor Haus. Thoughtfully designed outdoor rooms in Dubai.",
+      },
+    ],
   },
   twitter: {
-    card: "summary",
+    card: "summary_large_image",
     title: "Dubai Villa Outdoor Design Consultation | Outdoor Haus",
     description,
+    images: ["/twitter-image"],
   },
 };
 

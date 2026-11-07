@@ -22,14 +22,14 @@ export function SiteFooter() {
           <ul className="mt-4 space-y-2">
             {navigation.map((item) => (
               <li key={item.id}>
-                {item.href === "/contact" ? (
-                  <Link href="/contact" className="text-base text-charcoal underline-offset-4 hover:underline">
-                    {item.label}
-                  </Link>
-                ) : (
+                {item.href.includes("#") ? (
                   <a href={item.href} className="text-base text-charcoal underline-offset-4 hover:underline">
-                    {item.label}
+                    {"footerLabel" in item ? item.footerLabel : item.label}
                   </a>
+                ) : (
+                  <Link href={item.href} className="text-base text-charcoal underline-offset-4 hover:underline">
+                    {"footerLabel" in item ? item.footerLabel : item.label}
+                  </Link>
                 )}
               </li>
             ))}

@@ -6,6 +6,29 @@ export type ServiceConsideration = {
   body: string;
 };
 
+export type TextPart =
+  | { kind: "text"; value: string }
+  | { kind: "link"; href: string; label: string };
+
+export type ServiceSection = {
+  id: string;
+  heading: string;
+  paragraphs: readonly (readonly TextPart[])[];
+};
+
+export type ServiceFaq = {
+  question: string;
+  answer: string;
+};
+
+function text(value: string): TextPart {
+  return { kind: "text", value };
+}
+
+function link(href: string, label: string): TextPart {
+  return { kind: "link", href, label };
+}
+
 export type ServicePageContent = {
   path: string;
   seoTitle: string;
@@ -25,6 +48,8 @@ export type ServicePageContent = {
   studyHeading: string;
   imageNote: string;
   considerations: readonly ServiceConsideration[];
+  sections: readonly ServiceSection[];
+  faqs: readonly ServiceFaq[];
   linkLabel: string;
   linkText: string;
 };
@@ -33,7 +58,7 @@ export const pergolaService = {
   path: "/services/pergolas",
   seoTitle: "Pergola Design & Installation in Dubai",
   description:
-    "Shade structures for Dubai villas, designed and built with the house: structure, finishes, roofing, and lighting considered together.",
+    "Pergola design for a Dubai villa: shade, structure, roofing, lighting, and drainage, planned with the house. Arrange a site consultation.",
   eyebrow: "Pergolas",
   heading: "Pergola design and installation in Dubai.",
   lead: "A pergola earns its place when it tempers the sun for the hours a terrace is actually used, and when its proportions belong to the villa beside it.",
@@ -81,6 +106,69 @@ export const pergolaService = {
       body: "Heat, dust, and wind are part of the detailing. The design is made for a garden that lives outdoors all year.",
     },
   ],
+  sections: [
+    {
+      id: "climate",
+      heading: "Shade for a Dubai terrace.",
+      paragraphs: [
+        [
+          text(
+            "A pergola here has to earn the hours it shades. Afternoon sun, glare, and dust decide the roof, the orientation, and how open the sides stay. The frame is drawn with the villa, rather than taken from a standard span and set down on the terrace.",
+          ),
+        ],
+        [
+          text(
+            "The frame is chosen for the project. Coated aluminium, timber, steel, or a combination are weighed for the design, for how they live in sun and humidity, for the care they ask, and for the budget. Open slats, a solid cover, or a mix follow the light you want to keep. Lighting is placed with the beams, so the terrace still works after dark.",
+          ),
+        ],
+      ],
+    },
+    {
+      id: "consultation",
+      heading: "The site, and the consultation.",
+      paragraphs: [
+        [
+          text(
+            "The visit looks at levels, access, and where water already goes. A solid roof needs a fall so rain leaves it, away from the house. Span and fixings are coordinated with the structure that is already there, and the design sets out any technical assessment required before construction.",
+          ),
+        ],
+        [
+          text("It is a conversation on the terrace: how you sit, eat, and move through it, and how the shade meets the "),
+          link("/services/outdoor-kitchens", "outdoor kitchen"),
+          text(" and the "),
+          link("/services/landscaping", "garden"),
+          text(" when they are part of the same work. Scope and cost are written down before construction begins."),
+        ],
+      ],
+    },
+  ],
+  faqs: [
+    {
+      question: "Can a pergola be added to a terrace that is already built?",
+      answer:
+        "Often, yes. The visit checks levels, access, and how a new frame would meet the house. The span and the roof are then drawn for that terrace, including any technical assessment the existing structure requires.",
+    },
+    {
+      question: "Is aluminium a better finish than timber in Dubai?",
+      answer:
+        "The material follows the project. Coated aluminium generally asks less day-to-day care in strong sun and humid air. Timber, steel, or a combination can belong more closely to the architecture. Design, durability, climate, maintenance, and budget are weighed together.",
+    },
+    {
+      question: "What kind of roof suits a Dubai pergola?",
+      answer:
+        "Open slats keep breeze and broken light. A solid cover gives more shelter and needs a way for water to leave. Many terraces use both, over the places people actually sit. The decision follows the sun on that garden.",
+    },
+    {
+      question: "How are lighting and drainage included?",
+      answer:
+        "They are drawn with the frame. Lights are not added once the beams are already up, and a solid roof is not left without a path for water. The fittings depend on the design and on the power the villa can already supply.",
+    },
+    {
+      question: "What happens in a pergola consultation?",
+      answer:
+        "We walk the terrace, talk about how you use it, and look at sun, levels, and the rooms that open onto it. A kitchen or garden is discussed when it is part of the same work. A written scope follows once the direction is agreed. Any technical assessment or authority submission the project requires is identified and coordinated from there.",
+    },
+  ],
   linkLabel: "Pergolas",
   linkText: "Shade designed with the house, proportioned to the terrace it covers.",
 } as const satisfies ServicePageContent;
@@ -89,7 +177,7 @@ export const outdoorKitchenService = {
   path: "/services/outdoor-kitchens",
   seoTitle: "Outdoor Kitchen Design & Build in Dubai",
   description:
-    "Bespoke outdoor kitchens for Dubai villa terraces, with the BBQ, countertops, storage, and utilities planned as one room.",
+    "Outdoor kitchen design for Dubai terraces: layout, countertops, closed storage, and routes for water, power, and gas. Arrange a consultation.",
   eyebrow: "Outdoor kitchens",
   heading: "Outdoor kitchen design and build in Dubai.",
   lead: "An outdoor kitchen works when the counter, the grill, and the storage are one room with the terrace, not a run of cabinets placed against a wall.",
@@ -133,6 +221,69 @@ export const outdoorKitchenService = {
       body: "Water, power, and gas are planned with the layout. Their routes are settled before the build, not improvised on site.",
     },
   ],
+  sections: [
+    {
+      id: "layout",
+      heading: "A room for cooking, and for people.",
+      paragraphs: [
+        [
+          text(
+            "The layout follows how you cook and how guests move. Preparation, the grill, and serving need room to stand, and a clear path so the terrace is not blocked. Circulation is part of the drawing, in the same way the appliances are.",
+          ),
+        ],
+        [
+          text(
+            "The counter is chosen for the project. Porcelain, stone, and other outdoor surfaces are considered for heat near the grill, the character of the house, daily use, the care they ask, and the budget. Closed storage keeps what should stay out of the weather within reach of the counter. The finishes are specified to live outside.",
+          ),
+        ],
+      ],
+    },
+    {
+      id: "utilities",
+      heading: "Water, power, gas, and the visit.",
+      paragraphs: [
+        [
+          text(
+            "The design marks where water, power, and gas need to arrive, and those routes are agreed before construction. Qualified trades make the connections and carry any approval their work requires. The consultation gives them a clear drawing and a settled sequence.",
+          ),
+        ],
+        [
+          text("The visit starts with how you entertain, and with how the kitchen meets the "),
+          link("/services/pergolas", "pergola"),
+          text(" and the "),
+          link("/services/landscaping", "garden"),
+          text(" when they share the villa. Scope and cost are written down before work begins."),
+        ],
+      ],
+    },
+  ],
+  faqs: [
+    {
+      question: "Can the kitchen face the pool or the lawn?",
+      answer:
+        "Yes, when splash, drainage, and the way people walk past it are part of the layout. A kitchen on the pool edge needs more care about water and clearance than one set against the house. That is resolved in the drawing.",
+    },
+    {
+      question: "Are porcelain countertops suitable outdoors?",
+      answer:
+        "Porcelain is one surface we consider, because it is dense and copes with sun and daily cooking. Stone and other outdoor finishes are considered in the same way. The choice weighs heat near the grill, the house, maintenance, and budget, and the counter is detailed for the care it will receive.",
+    },
+    {
+      question: "Who connects the water, electricity, and gas?",
+      answer:
+        "The design sets the positions and the routes, using what the villa can already supply. Qualified trades make the connections and obtain any approval their work requires.",
+    },
+    {
+      question: "How much storage does an outdoor kitchen need?",
+      answer:
+        "Enough closed storage for what you do not want in the sun, close to the counter you actually use. Open shelves look lighter and collect dust. The balance comes from the way you cook, not from a standard run of cabinets.",
+    },
+    {
+      question: "Should the kitchen be designed with the pergola?",
+      answer:
+        "When they share a terrace, they should read as one composition: the same line, the same shade, and a clear path between cooking and sitting. They can be drawn together. The pergola and garden pages describe that wider outdoor room.",
+    },
+  ],
   linkLabel: "Outdoor kitchens",
   linkText: "Cooking, storage, and the grill planned as one outdoor room.",
 } as const satisfies ServicePageContent;
@@ -141,7 +292,7 @@ export const landscapingService = {
   path: "/services/landscaping",
   seoTitle: "Villa Garden Landscaping & Renovation in Dubai",
   description:
-    "Villa garden renovations in Dubai: porcelain paving, planters, planting, decking, lighting, and irrigation, drawn as one outdoor space.",
+    "Villa garden renovation in Dubai, including layout, porcelain paving, decking, planters, planting, irrigation, and lighting. Arrange a consultation.",
   eyebrow: "Landscaping",
   heading: "Villa garden landscaping and renovation in Dubai.",
   lead: "A garden renovation is the ground the rest of the outdoor room stands on. Paving, planting, levels, and light need a calm order before a pergola or kitchen can belong there.",
@@ -193,6 +344,71 @@ export const landscapingService = {
       body: "Kitchen, shade, and garden are considered as one composition when they share the same villa.",
     },
   ],
+  sections: [
+    {
+      id: "renovation",
+      heading: "Renovating the garden as a whole.",
+      paragraphs: [
+        [
+          text(
+            "A renovation begins with what stays: planting worth keeping, levels that already work, and the line where the house meets the ground. Paths, terraces, and planted edges are then given one order, so shade or a kitchen has somewhere to belong.",
+          ),
+        ],
+        [
+          text(
+            "Paving and decking are chosen for the ground, the use, and the care they will receive. Large-format porcelain, stone, timber, or another outdoor surface may be right for a terrace in the sun, or for the step from house to garden. Planters are built as edges that hold soil, rather than pots added once the paving is finished.",
+          ),
+        ],
+      ],
+    },
+    {
+      id: "care",
+      heading: "Planting, water, light, and care.",
+      paragraphs: [
+        [
+          text(
+            "Planting follows the light on that garden and the water it will actually receive. Irrigation is drawn with the beds, not cut through finished paving. Paths, trees, and places to sit are lit so the garden stays readable after dark.",
+          ),
+        ],
+        [
+          text(
+            "A Dubai garden is designed with its care in mind: dust, irrigation, and the condition of timber or planting. Materials and planting are chosen so that care is clear and manageable. Where shade or cooking is part of the same villa, the work is coordinated with the ",
+          ),
+          link("/services/pergolas", "pergola"),
+          text(" and the "),
+          link("/services/outdoor-kitchens", "outdoor kitchen"),
+          text("."),
+        ],
+      ],
+    },
+  ],
+  faqs: [
+    {
+      question: "Can you renovate a garden that is already planted?",
+      answer:
+        "Yes. The first decisions are what remains, what changes level, and how the garden meets the house. A renovation does not have to clear the plot.",
+    },
+    {
+      question: "Where does porcelain paving make sense, and where does decking?",
+      answer:
+        "Porcelain suits a terrace that needs a clean, durable ground for sun and daily use. Stone and other outdoor surfaces are considered for the same reasons. Decking suits a change of level or a different edge against the house. Many gardens use more than one, chosen for the ground, the use, the upkeep, and the budget.",
+    },
+    {
+      question: "How are planters and planting decided?",
+      answer:
+        "Built planters give the outdoor room a clear edge and a place for soil. Planting is chosen for the light on that garden and for the irrigation it will receive.",
+    },
+    {
+      question: "Should irrigation and lighting be part of the same work?",
+      answer:
+        "They should be planned with the paving, even if some fittings are installed later. Adding them after the ground is finished means cutting into work that was meant to stay whole.",
+    },
+    {
+      question: "How much maintenance does a Dubai garden ask for?",
+      answer:
+        "Dust, irrigation, and pruning are part of living with a garden in this climate. The design chooses materials and planting so that care is straightforward, and the consultation explains what that care involves.",
+    },
+  ],
   linkLabel: "Landscaping",
   linkText: "Paving, planting, and levels arranged so the garden has a calm order.",
 } as const satisfies ServicePageContent;
@@ -213,11 +429,20 @@ export function serviceMetadata(page: ServicePageContent): Metadata {
       locale: "en_AE",
       type: "website",
       siteName: site.name,
+      images: [
+        {
+          url: "/opengraph-image",
+          width: 1200,
+          height: 630,
+          alt: "Outdoor Haus. Thoughtfully designed outdoor rooms in Dubai.",
+        },
+      ],
     },
     twitter: {
-      card: "summary",
+      card: "summary_large_image",
       title,
       description: page.description,
+      images: ["/twitter-image"],
     },
   };
 }
