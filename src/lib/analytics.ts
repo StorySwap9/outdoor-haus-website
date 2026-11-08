@@ -46,6 +46,75 @@ export function shouldReloadAfterDecline(
   return previous === "granted" && next === "denied";
 }
 
+const clickIdKeys = ["gclid", "gbraid", "wbraid"] as const;
+const clickIdValue = /^(?=.*[A-Za-z])[A-Za-z0-9._-]{8,150}$/;
+
+export function parseClickIds(search: string) {
+  const query = search.replace(/^[?#]/, "");
+  if (!query || !query.includes("=")) return "";
+  let params: URLSearchParams;
+  try {
+    params = new URLSearchParams(query);
+  } catch {
+    return "";
+  }
+  const parts: string[] = [];
+  for (const key of clickIdKeys) {
+    const value = params.get(key)?.trim() ?? "";
+    if (!clickIdValue.test(value)) continue;
+    parts.push(`${key}=${encodeURIComponent(value)}`);
+  }
+  return parts.join("&");
+}
+
+const personalQueryKeys = ["text", "email", "phone", "name", "message"];
+
+export function urlWithoutTrackingParams(href: string) {
+  let url: URL;
+  try {
+    url = new URL(href, "https://outdoorhaus.ae");
+  } catch {
+    return null;
+  }
+
+  let changed = false;
+  for (const key of [...clickIdKeys, ...personalQueryKeys]) {
+    if (!url.searchParams.has(key)) continue;
+    url.searchParams.delete(key);
+    changed = true;
+  }
+  for (const [key, value] of [...url.searchParams.entries()]) {
+    if (!containsPersonalData(`${key}=${value}`) && !containsPersonalData(value)) continue;
+    url.searchParams.delete(key);
+    changed = true;
+  }
+  if (!changed) return null;
+
+  const query = url.searchParams.toString();
+  return `${url.pathname}${query ? `?${query}` : ""}${url.hash}`;
+}
+
+export function consentState(value: AnalyticsConsent) {
+  return {
+    analytics_storage: value === "granted" ? "granted" : "denied",
+    ad_storage: value === "granted" ? "granted" : "denied",
+    ad_user_data: "denied",
+    ad_personalization: "denied",
+    functionality_storage: "denied",
+    personalization_storage: "denied",
+  } as const;
+}
+
+export function googleTagBootstrap(measurementId: string) {
+  const id = measurementIdFrom(measurementId);
+  if (!id) return "";
+  const denied = JSON.stringify(consentState("denied"));
+  const granted = JSON.stringify(consentState("granted"));
+  // Consent is queued before config. page_location is left unset so the Google tag
+  // reads gclid, gbraid, and wbraid from the document URL and stores them itself.
+  return `window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}window.gtag=gtag;gtag('consent','default',${denied});gtag('consent','update',${granted});gtag('js',new Date());gtag('config','${id}',{send_page_view:false,page_referrer:(function(){try{if(!document.referrer)return '';var referrer=new URL(document.referrer);return referrer.origin+referrer.pathname}catch(e){return ''}})(),allow_google_signals:false,allow_ad_personalization_signals:false});`;
+}
+
 export function sanitizePath(input: string) {
   const path = input.split("#")[0]?.split("?")[0] ?? "";
   if (!path.startsWith("/") || path.includes("@") || path.includes("\\") || path.length > 200) {
@@ -109,24 +178,75 @@ export function analyticsEventForClick(href: string, text: string): AnalyticsCli
 let lastPagePath = "";
 let pendingLead = false;
 let analyticsStopped = false;
+let rememberedClickIds = "";
+let clickIdsCaptured = false;
+let attributionAttached = false;
+let leadLocked = false;
 
-function containsPersonalData(value: string) {
-  if (/wa\.me|whatsapp\.com/i.test(value)) return true;
-  if (/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i.test(value)) return true;
-  if (/[?&#](text|email|phone|name|message)=/i.test(value)) return true;
-  return /(?:^|[^\d])\+?\d[\d\s().-]{6,}\d(?:[^\d]|$)/.test(value);
+export function rememberClickIds(search: string) {
+  if (clickIdsCaptured) return rememberedClickIds;
+  clickIdsCaptured = true;
+  rememberedClickIds = parseClickIds(search);
+  return rememberedClickIds;
 }
 
-function cleanLocation(value: string) {
+export function urlForGoogleTag(href: string) {
+  let url: URL;
+  try {
+    url = new URL(href, "https://outdoorhaus.ae");
+  } catch {
+    return null;
+  }
+  const original = `${url.pathname}${url.search}${url.hash}`;
+  for (const key of personalQueryKeys) url.searchParams.delete(key);
+  for (const [key, value] of [...url.searchParams.entries()]) {
+    if ((clickIdKeys as readonly string[]).includes(key)) continue;
+    if (containsPersonalData(value) || containsPersonalData(`${key}=${value}`)) url.searchParams.delete(key);
+  }
+  if (rememberedClickIds) {
+    for (const [key, value] of new URLSearchParams(rememberedClickIds)) {
+      url.searchParams.set(key, value);
+    }
+  }
+  const query = url.searchParams.toString();
+  const next = `${url.pathname}${query ? `?${query}` : ""}${url.hash}`;
+  return next === original ? null : next;
+}
+
+function withoutClickIds(value: string) {
+  return value
+    .replace(/[?&](?:gclid|gbraid|wbraid)=[A-Za-z0-9._%-]{1,200}/gi, "")
+    .replace(/\?&/, "?")
+    .replace(/[?&]$/, "");
+}
+
+function containsPersonalData(value: string) {
+  const inspected = withoutClickIds(value);
+  if (/wa\.me|whatsapp\.com/i.test(inspected)) return true;
+  if (/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i.test(inspected)) return true;
+  if (/[?&#](text|email|phone|name|message)=/i.test(inspected)) return true;
+  return /(?:^|[^\d])\+?\d[\d\s().-]{6,}\d(?:[^\d]|$)/.test(inspected);
+}
+
+function cleanLocation(value: string, allowClickIds = false) {
   try {
     const url = new URL(value, "https://outdoorhaus.ae");
     const path = sanitizePath(url.pathname);
     if (!path) return null;
-    const location = `${url.origin}${path}`;
+    const query = allowClickIds ? parseClickIds(url.search) : "";
+    const location = query ? `${url.origin}${path}?${query}` : `${url.origin}${path}`;
     return containsPersonalData(location) ? null : location;
   } catch {
     return null;
   }
+}
+
+function landingPageLocation(pageLocation: string) {
+  if (attributionAttached || typeof window === "undefined") return pageLocation;
+  const query = parseClickIds(window.location.search ?? "");
+  if (!query) return pageLocation;
+  const location = `${pageLocation}?${query}`;
+  return containsPersonalData(location) ? pageLocation : location;
 }
 
 function consentRecord(value: unknown) {
@@ -199,7 +319,7 @@ export function allowAnalyticsCommand(command: unknown[]) {
       if (path) safe.page_path = path;
     }
     if (typeof params.page_location === "string") {
-      const location = cleanLocation(params.page_location);
+      const location = cleanLocation(params.page_location, first === "page_view" && !attributionAttached);
       if (location) safe.page_location = location;
     }
     if (typeof params.page_referrer === "string") {
@@ -209,6 +329,7 @@ export function allowAnalyticsCommand(command: unknown[]) {
     if (params.transport_type === "beacon") safe.transport_type = "beacon";
     if (first === "page_view") {
       if (!safe.page_path || !safe.page_location) return null;
+      if (safe.page_location.includes("?")) attributionAttached = true;
       return ["event", "page_view", safe];
     }
     return Object.keys(safe).length > 0 ? ["event", first, safe] : ["event", first];
@@ -234,13 +355,15 @@ export function installDataLayerGuard() {
 
 export function clearAnalyticsCookies(measurementId: string | null) {
   if (typeof document === "undefined") return;
-  const names = new Set<string>(["_ga", "_gid", "_gat"]);
+  const names = new Set<string>(["_ga", "_gid", "_gat", "_gcl_au", "_gcl_aw", "_gcl_dc", "_gcl_gb", "_gcl_gs"]);
   if (measurementId && measurementIdPattern.test(measurementId)) {
     names.add(`_ga_${measurementId.slice(2)}`);
   }
   for (const part of document.cookie.split(";")) {
     const name = part.split("=")[0]?.trim() ?? "";
-    if (name.startsWith("_ga") || name.startsWith("_gid") || name.startsWith("_gat")) names.add(name);
+    if (name.startsWith("_ga") || name.startsWith("_gid") || name.startsWith("_gat") || name.startsWith("_gcl")) {
+      names.add(name);
+    }
   }
 
   const hostname = window.location?.hostname ?? "";
@@ -267,18 +390,17 @@ export function onConsentChanged(value: AnalyticsConsent, measurementId: string 
   if (measurementId) {
     (window as unknown as Record<string, unknown>)[`ga-disable-${measurementId}`] = value !== "granted";
   }
+  if (value === "granted" && typeof window.gtag === "function") {
+    window.gtag("consent", "update", consentState("granted"));
+    return;
+  }
   if (value !== "denied") return;
   lastPagePath = "";
   pendingLead = false;
+  attributionAttached = false;
+  leadLocked = false;
   if (typeof window.gtag === "function") {
-    window.gtag("consent", "update", {
-      analytics_storage: "denied",
-      ad_storage: "denied",
-      ad_user_data: "denied",
-      ad_personalization: "denied",
-      functionality_storage: "denied",
-      personalization_storage: "denied",
-    });
+    window.gtag("consent", "update", consentState("denied"));
   }
 }
 
@@ -314,7 +436,7 @@ export function trackPageView(pathname: string) {
   const payload = pageViewPayload(window.location.origin, pathname, window.document.referrer);
   if (!payload || lastPagePath === payload.page_path) return false;
   lastPagePath = payload.page_path;
-  emit("page_view", payload);
+  emit("page_view", { ...payload, page_location: landingPageLocation(payload.page_location) });
   return true;
 }
 
@@ -323,13 +445,18 @@ export function trackClick(eventName: AnalyticsClickEvent) {
 }
 
 export function trackGenerateLead() {
-  if (!consentGranted()) return false;
+  if (!consentGranted() || leadLocked) return false;
   if (typeof window.gtag !== "function") {
     pendingLead = true;
     return false;
   }
   pendingLead = false;
-  return send("generate_lead");
+  leadLocked = true;
+  const sent = send("generate_lead");
+  queueMicrotask(() => {
+    leadLocked = false;
+  });
+  return sent;
 }
 
 export function flushAnalyticsQueue() {
@@ -341,4 +468,8 @@ export function resetAnalyticsStateForTests() {
   lastPagePath = "";
   pendingLead = false;
   analyticsStopped = false;
+  rememberedClickIds = "";
+  clickIdsCaptured = false;
+  attributionAttached = false;
+  leadLocked = false;
 }

@@ -3,17 +3,23 @@ import {
   ANALYTICS_CONSENT_KEY,
   analyticsEventForClick,
   clearAnalyticsCookies,
+  consentState,
   flushAnalyticsQueue,
+  googleTagBootstrap,
   installDataLayerGuard,
   measurementIdFrom,
   onConsentChanged,
   pageViewPayload,
+  parseClickIds,
   parseConsent,
+  rememberClickIds,
   resetAnalyticsStateForTests,
   sanitizePath,
   shouldReloadAfterDecline,
   trackGenerateLead,
   trackPageView,
+  urlForGoogleTag,
+  urlWithoutTrackingParams,
 } from "@/lib/analytics";
 
 function queuedCommands(dataLayer: unknown[]) {
@@ -361,7 +367,7 @@ describe("analytics payload guard", () => {
   });
 
   it("deletes Google Analytics cookies and leaves unrelated cookies", () => {
-    let cookie = "_ga=GA1.1.111; _ga_29E2BTSRST=GS1.1; _gid=GA1.1; theme=sand";
+    let cookie = "_ga=GA1.1.111; _ga_29E2BTSRST=GS1.1; _gid=GA1.1; _gcl_aw=GCL.1; _gcl_au=1.1; theme=sand";
     const documentStub = {
       get cookie() {
         return cookie;
@@ -382,6 +388,158 @@ describe("analytics payload guard", () => {
 
     clearAnalyticsCookies("G-29E2BTSRST");
     expect(cookie).toBe("theme=sand");
+  });
+});
+
+describe("Google Ads attribution", () => {
+  it("keeps allowlisted click ids and drops personal query values", () => {
+    const search = "?gclid=CjwKCAjwtest&gbraid=gbraidTest1&wbraid=wbraidTest1&email=ada@example.com&phone=971500000000&text=Hello";
+    expect(parseClickIds(search)).toBe("gclid=CjwKCAjwtest&gbraid=gbraidTest1&wbraid=wbraidTest1");
+    expect(parseClickIds("?gclid=971585758644")).toBe("");
+    expect(parseClickIds("?gclid=ada@example.com")).toBe("");
+    expect(urlWithoutTrackingParams(`https://outdoorhaus.ae/contact${search}&utm_source=google`)).toBe(
+      "/contact?utm_source=google",
+    );
+    rememberClickIds(search);
+    expect(urlForGoogleTag(`https://outdoorhaus.ae/contact${search}&utm_source=google`)).toBe(
+      "/contact?gclid=CjwKCAjwtest&gbraid=gbraidTest1&wbraid=wbraidTest1&utm_source=google",
+    );
+    expect(urlForGoogleTag("https://outdoorhaus.ae/services/pergolas")).toBe(
+      "/services/pergolas?gclid=CjwKCAjwtest&gbraid=gbraidTest1&wbraid=wbraidTest1",
+    );
+  });
+
+  it("does not enable advertising storage or send a click id before consent", () => {
+    expect(consentState("denied").ad_storage).toBe("denied");
+    expect(consentState("granted")).toMatchObject({
+      analytics_storage: "granted",
+      ad_storage: "granted",
+      ad_user_data: "denied",
+      ad_personalization: "denied",
+    });
+    const script = googleTagBootstrap("G-29E2BTSRST");
+    expect(script.indexOf('"ad_storage":"denied"')).toBeLessThan(script.indexOf('"ad_storage":"granted"'));
+    expect(script).not.toContain('"ad_user_data":"granted"');
+    expect(script).not.toContain('"ad_personalization":"granted"');
+    expect(script).toContain("send_page_view:false");
+    expect(script).not.toContain("gclid");
+    expect(script).not.toContain("page_location");
+    expect(script.indexOf("gtag('consent','default'")).toBeLessThan(script.indexOf("gtag('consent','update'"));
+    expect(script.indexOf("gtag('consent','update'")).toBeLessThan(script.indexOf("gtag('config'"));
+    expect(googleTagBootstrap("not-an-id")).toBe("");
+
+    const writes: string[] = [];
+    vi.stubGlobal("window", {
+      localStorage: {
+        getItem: () => null,
+        setItem: (key: string) => {
+          writes.push(key);
+        },
+      },
+      location: { origin: "https://outdoorhaus.ae", pathname: "/", search: "?gclid=CjwKCAjwtest" },
+      document: { title: "Home", referrer: "" },
+      gtag: () => {
+        throw new Error("analytics should not load before consent");
+      },
+    });
+
+    expect(rememberClickIds("?gclid=CjwKCAjwtest&email=ada@example.com")).toBe("gclid=CjwKCAjwtest");
+    expect(trackPageView("/")).toBe(false);
+    expect(trackGenerateLead()).toBe(false);
+    expect(writes).toEqual([]);
+  });
+
+  it("attaches click ids to the first page view only and sends one lead without them", async () => {
+    const calls: unknown[][] = [];
+    vi.stubGlobal("window", {
+      localStorage: {
+        getItem: (key: string) => (key === ANALYTICS_CONSENT_KEY ? "granted" : null),
+      },
+      location: {
+        origin: "https://outdoorhaus.ae",
+        pathname: "/contact",
+        search: "?gclid=CjwKCAjwtest&email=ada@example.com",
+      },
+      document: { title: "Consultation", referrer: "https://outdoorhaus.ae/?gclid=CjwKCAjwtest&email=ada@example.com" },
+      gtag: (...args: unknown[]) => {
+        calls.push(args);
+      },
+    });
+
+    rememberClickIds("?gclid=CjwKCAjwtest&email=ada@example.com&phone=971500000000");
+    expect(trackPageView("/")).toBe(true);
+    expect(trackPageView("/contact")).toBe(true);
+    expect(trackGenerateLead()).toBe(true);
+    expect(trackGenerateLead()).toBe(false);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(trackGenerateLead()).toBe(true);
+
+    const events = calls.filter((call) => call[0] === "event");
+    expect(events).toEqual([
+      [
+        "event",
+        "page_view",
+        {
+          page_path: "/",
+          page_location: "https://outdoorhaus.ae/?gclid=CjwKCAjwtest",
+          page_referrer: "https://outdoorhaus.ae/",
+          transport_type: "beacon",
+        },
+      ],
+      [
+        "event",
+        "page_view",
+        {
+          page_path: "/contact",
+          page_location: "https://outdoorhaus.ae/contact",
+          page_referrer: "https://outdoorhaus.ae/",
+          transport_type: "beacon",
+        },
+      ],
+      [
+        "event",
+        "generate_lead",
+        {
+          page_path: "/contact",
+          page_location: "https://outdoorhaus.ae/contact",
+          page_referrer: "https://outdoorhaus.ae/",
+          transport_type: "beacon",
+        },
+      ],
+      [
+        "event",
+        "generate_lead",
+        {
+          page_path: "/contact",
+          page_location: "https://outdoorhaus.ae/contact",
+          page_referrer: "https://outdoorhaus.ae/",
+          transport_type: "beacon",
+        },
+      ],
+    ]);
+    expect(JSON.stringify(events.slice(1))).not.toContain("gclid");
+    expect(JSON.stringify(events)).not.toContain("ada@");
+    expect(JSON.stringify(events)).not.toContain("971");
+  });
+
+  it("does not copy a remembered click id onto a page that no longer has one", async () => {
+    const calls: unknown[][] = [];
+    vi.stubGlobal("window", {
+      localStorage: {
+        getItem: (key: string) => (key === ANALYTICS_CONSENT_KEY ? "granted" : null),
+      },
+      location: { origin: "https://outdoorhaus.ae", pathname: "/contact", search: "" },
+      document: { title: "Consultation", referrer: "" },
+      gtag: (...args: unknown[]) => {
+        calls.push(args);
+      },
+    });
+
+    rememberClickIds("?gclid=CjwKCAjwtest&email=ada@example.com");
+    expect(trackPageView("/contact")).toBe(true);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(JSON.stringify(calls)).not.toContain("gclid");
+    expect(JSON.stringify(calls)).not.toContain("ada@");
   });
 });
 

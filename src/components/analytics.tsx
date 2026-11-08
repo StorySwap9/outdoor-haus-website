@@ -9,10 +9,14 @@ import {
   analyticsEventForClick,
   clearAnalyticsCookies,
   flushAnalyticsQueue,
+  googleTagBootstrap,
   installDataLayerGuard,
   measurementIdFrom,
   onConsentChanged,
   parseConsent,
+  rememberClickIds,
+  urlForGoogleTag,
+  urlWithoutTrackingParams,
   shouldReloadAfterDecline,
   trackClick,
   trackPageView,
@@ -46,8 +50,9 @@ function ConsentChoice({
       <div className="mx-auto flex max-w-7xl flex-col gap-4 px-6 py-4 md:flex-row md:items-center md:justify-between md:px-10 md:pr-28">
         <p id="analytics-consent-copy" className="max-w-3xl text-sm leading-relaxed text-charcoal">
           Google Analytics is optional. If you allow it, Outdoor Haus records page visits and whether
-          you open WhatsApp, request a consultation, or send an enquiry. Your name, email, phone
-          number, and message are not included.
+          you open WhatsApp, request a consultation, or send an enquiry. An ad click can be recognized
+          after that choice. Your name, email, phone number, and message are not included, and the data
+          is not used for personalized ads.
         </p>
         <div className="flex gap-3" role="group" aria-labelledby="analytics-consent-copy">
           <button
@@ -108,6 +113,8 @@ export function Analytics({ measurementId }: { measurementId?: string }) {
     if (stored === "denied") {
       onConsentChanged("denied", id);
       clearAnalyticsCookies(id);
+      const nextUrl = urlWithoutTrackingParams(window.location.href);
+      if (nextUrl) window.history.replaceState(window.history.state, "", nextUrl);
     }
     // The saved choice exists only in the browser, so it cannot be read during server render.
     // eslint-disable-next-line react-hooks/set-state-in-effect
@@ -160,6 +167,20 @@ export function Analytics({ measurementId }: { measurementId?: string }) {
   }, [settingsOpen]);
 
   useLayoutEffect(() => {
+    rememberClickIds(window.location.search);
+    const nextUrl = urlForGoogleTag(window.location.href);
+    if (!nextUrl) return;
+    window.history.replaceState(window.history.state, "", nextUrl);
+  }, []);
+
+  useLayoutEffect(() => {
+    if (consent !== "granted") return;
+    const nextUrl = urlForGoogleTag(window.location.href);
+    if (!nextUrl) return;
+    window.history.replaceState(window.history.state, "", nextUrl);
+  }, [consent]);
+
+  useLayoutEffect(() => {
     if (consent === "granted" && libraryReady) installDataLayerGuard();
   }, [consent, libraryReady]);
 
@@ -181,6 +202,8 @@ export function Analytics({ measurementId }: { measurementId?: string }) {
     if (consent !== "granted" || !configReady || !libraryReady) return;
     trackPageView(pathname);
     flushAnalyticsQueue();
+    const nextUrl = urlWithoutTrackingParams(window.location.href);
+    if (nextUrl) window.history.replaceState(window.history.state, "", nextUrl);
   }, [consent, configReady, libraryReady, pathname]);
 
   if (!id) return null;
@@ -189,7 +212,11 @@ export function Analytics({ measurementId }: { measurementId?: string }) {
     const reload = shouldReloadAfterDecline(consent, value);
     if (!rememberConsent(value)) return;
     onConsentChanged(value, id);
-    if (value === "denied") clearAnalyticsCookies(id);
+    if (value === "denied") {
+      clearAnalyticsCookies(id);
+      const nextUrl = urlWithoutTrackingParams(window.location.href);
+      if (nextUrl) window.history.replaceState(window.history.state, "", nextUrl);
+    }
     setConsent(value);
     setSettingsOpen(false);
     if (reload) {
@@ -207,7 +234,7 @@ export function Analytics({ measurementId }: { measurementId?: string }) {
       {consent === "granted" ? (
         <>
           <Script id="outdoor-haus-ga-config" strategy="afterInteractive" onReady={() => setConfigReady(true)}>
-            {`window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}window.gtag=gtag;gtag('consent','default',{analytics_storage:'granted',ad_storage:'denied',ad_user_data:'denied',ad_personalization:'denied',functionality_storage:'denied',personalization_storage:'denied'});gtag('js',new Date());gtag('config','${id}',{send_page_view:false,page_location:location.origin+location.pathname,page_path:location.pathname,page_referrer:(function(){try{if(!document.referrer)return '';var referrer=new URL(document.referrer);return referrer.origin+referrer.pathname}catch(e){return ''}})(),allow_google_signals:false,allow_ad_personalization_signals:false});`}
+            {googleTagBootstrap(id)}
           </Script>
           <Script
             id="outdoor-haus-ga"
