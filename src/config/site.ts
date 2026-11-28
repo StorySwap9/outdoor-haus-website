@@ -27,6 +27,7 @@ export const navigation = [
   { href: "/services/outdoor-tiling", id: "nav-tiling", label: "Tiling", footerLabel: "Outdoor tiling" },
   { href: "/#projects", id: "projects", label: "Concepts", footerLabel: "Design Concepts" },
   { href: "/#about", id: "about", label: "About" },
+  { href: "/journal", id: "journal", label: "Journal" },
   { href: "/contact", id: "contact", label: "Contact" },
 ] as const;
 

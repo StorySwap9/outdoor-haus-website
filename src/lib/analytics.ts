@@ -17,6 +17,8 @@ export type AnalyticsConsent = "granted" | "denied";
 export type AnalyticsClickEvent = "whatsapp_click" | "consultation_click";
 export type AnalyticsEventName = AnalyticsClickEvent | "generate_lead" | "page_view";
 
+type JournalAnalytics = { article_slug: string; article_category: string };
+
 export type PageViewPayload = {
   page_path: string;
   page_location: string;
@@ -176,7 +178,7 @@ export function analyticsEventForClick(href: string, text: string): AnalyticsCli
 }
 
 let lastPagePath = "";
-let pendingLead = false;
+let pendingLead: JournalAnalytics | true | null = null;
 let analyticsStopped = false;
 let rememberedClickIds = "";
 let clickIdsCaptured = false;
@@ -326,6 +328,13 @@ export function allowAnalyticsCommand(command: unknown[]) {
       const referrer = sanitizeReferrer(params.page_referrer);
       if (referrer && !containsPersonalData(referrer)) safe.page_referrer = referrer;
     }
+    if (typeof params.article_slug === "string" && params.article_slug.length <= 100 &&
+        /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(params.article_slug) &&
+        typeof params.article_category === "string" && params.article_category.length <= 64 &&
+        /^[\p{L}\p{N} &’'()-]+$/u.test(params.article_category) && !containsPersonalData(params.article_category)) {
+      safe.article_slug = params.article_slug;
+      safe.article_category = params.article_category;
+    }
     if (params.transport_type === "beacon") safe.transport_type = "beacon";
     if (first === "page_view") {
       if (!safe.page_path || !safe.page_location) return null;
@@ -396,7 +405,7 @@ export function onConsentChanged(value: AnalyticsConsent, measurementId: string 
   }
   if (value !== "denied") return;
   lastPagePath = "";
-  pendingLead = false;
+  pendingLead = null;
   attributionAttached = false;
   leadLocked = false;
   if (typeof window.gtag === "function") {
@@ -417,42 +426,58 @@ function emit(name: AnalyticsEventName, params: Record<string, string>) {
   window.gtag?.("event", name, { ...params, transport_type: "beacon" });
 }
 
-function send(name: Exclude<AnalyticsEventName, "page_view">) {
-  if (!consentGranted() || typeof window.gtag !== "function") return false;
+function journalContext(pathname = window.location.pathname): JournalAnalytics | undefined {
+  if (!pathname.startsWith("/journal/")) return undefined;
+  const article = window.document.querySelector<HTMLElement>("[data-journal-slug][data-journal-category]");
+  const slug = article?.dataset.journalSlug;
+  const category = article?.dataset.journalCategory;
+  return slug && category && pathname === `/journal/${slug}`
+    ? { article_slug: slug, article_category: category } : undefined;
+}
+
+function send(name: Exclude<AnalyticsEventName, "page_view">, journal?: JournalAnalytics) {
+  if (!consentGranted() || typeof window.gtag !== "function" || window.location.pathname.startsWith("/admin/")) return false;
   installDataLayerGuard();
   const payload = pageViewPayload(
     window.location.origin,
     window.location.pathname,
     window.document.referrer,
   );
-  if (payload) emit(name, payload);
-  else emit(name, {});
+  emit(name, { ...payload, ...journal });
   return true;
 }
 
 export function trackPageView(pathname: string) {
-  if (!consentGranted() || typeof window.gtag !== "function") return false;
+  if (!consentGranted() || typeof window.gtag !== "function" || window.location.pathname.startsWith("/admin/")) return false;
   installDataLayerGuard();
   const payload = pageViewPayload(window.location.origin, pathname, window.document.referrer);
+  const journal = journalContext(pathname);
+  if (pathname.startsWith("/journal/") && !journal) return false;
   if (!payload || lastPagePath === payload.page_path) return false;
   lastPagePath = payload.page_path;
-  emit("page_view", { ...payload, page_location: landingPageLocation(payload.page_location) });
+  emit("page_view", { ...payload, ...journal, page_location: landingPageLocation(payload.page_location) });
   return true;
 }
 
 export function trackClick(eventName: AnalyticsClickEvent) {
-  return send(eventName);
+  if (typeof window === "undefined") return false;
+  return send(eventName, journalContext());
 }
 
 export function trackGenerateLead() {
+  if (typeof window === "undefined") return false;
+  return sendLead(journalContext());
+}
+
+function sendLead(journal?: JournalAnalytics) {
   if (!consentGranted() || leadLocked) return false;
   if (typeof window.gtag !== "function") {
-    pendingLead = true;
+    pendingLead = journal ?? true;
     return false;
   }
-  pendingLead = false;
+  pendingLead = null;
   leadLocked = true;
-  const sent = send("generate_lead");
+  const sent = send("generate_lead", journal);
   queueMicrotask(() => {
     leadLocked = false;
   });
@@ -461,12 +486,12 @@ export function trackGenerateLead() {
 
 export function flushAnalyticsQueue() {
   if (!pendingLead) return false;
-  return trackGenerateLead();
+  return sendLead(pendingLead === true ? undefined : pendingLead);
 }
 
 export function resetAnalyticsStateForTests() {
   lastPagePath = "";
-  pendingLead = false;
+  pendingLead = null;
   analyticsStopped = false;
   rememberedClickIds = "";
   clickIdsCaptured = false;

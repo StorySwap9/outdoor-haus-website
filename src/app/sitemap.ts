@@ -1,8 +1,13 @@
 import type { MetadataRoute } from "next";
 import { site } from "@/config/site";
 
-export default function sitemap(): MetadataRoute.Sitemap {
+import { publicJournal } from "@/lib/journal/store";
+
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+  const { articles } = await publicJournal();
   return [
+    { url: `${site.url}/journal` },
+    ...articles.map((article) => ({ url: `${site.url}/journal/${article.slug}`, lastModified: article.updatedAt })),
     {
       url: site.url,
       changeFrequency: "monthly",

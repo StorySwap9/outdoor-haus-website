@@ -5,8 +5,18 @@ const nextConfig: NextConfig = {
   cacheComponents: true,
   experimental: {
     globalNotFound: true,
+    serverActions: { bodySizeLimit: "3mb" },
   },
   partialPrefetching: true,
+  async headers() {
+    return [{
+      source: "/admin/:path*",
+      headers: [
+        { key: "X-Robots-Tag", value: "noindex, nofollow" },
+        { key: "Referrer-Policy", value: "no-referrer" },
+      ],
+    }];
+  },
   images: {
     qualities: [75, 100],
     deviceSizes: [640, 750, 828, 1080, 1200, 1536],
