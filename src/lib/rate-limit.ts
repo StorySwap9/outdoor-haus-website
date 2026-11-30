@@ -27,8 +27,9 @@ type UpstashConfig = {
 };
 
 export function readUpstashConfig(env: NodeJS.ProcessEnv = process.env): UpstashConfig | null {
-  const url = env.UPSTASH_REDIS_REST_URL?.trim() ?? "";
-  const token = env.UPSTASH_REDIS_REST_TOKEN?.trim() ?? "";
+  const preview = env.VERCEL_ENV === "preview";
+  const url = (preview ? env.JOURNAL_PREVIEW_REDIS_URL : env.UPSTASH_REDIS_REST_URL)?.trim() ?? "";
+  const token = (preview ? env.JOURNAL_PREVIEW_REDIS_TOKEN : env.UPSTASH_REDIS_REST_TOKEN)?.trim() ?? "";
 
   if (!url || !token || !url.startsWith("https://")) {
     return null;
