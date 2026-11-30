@@ -30,9 +30,9 @@ export async function generateMetadata({ params }: PageProps<"/journal/[slug]">)
   return {
     title, description, alternates: { canonical: url },
     openGraph: {
+      siteName: site.name, locale: "en_AE",
       type: "article", title, description, url,
-      authors: [article.author],
-      publishedTime: article.publicationDate ?? undefined,
+      publishedTime: article.firstPublishedAt ?? article.publicationDate ?? undefined,
       modifiedTime: article.updatedAt,
       images: article.cover ? [{ url: coverHref(article.cover), alt: article.coverAlt }] : undefined,
     },
@@ -48,9 +48,11 @@ async function ArticlePageContent({ params }: PageProps<"/journal/[slug]">) {
   const href = articleHref(article.slug);
   const canonical = article.canonical || `${site.url}${href}`;
   const related = articles.filter((entry) => entry.id !== article.id)
-    .toSorted((a, b) => Number(b.category === article.category) - Number(a.category === article.category)
+    .toSorted((a, b) => Number(!!article.service && b.service === article.service) - Number(!!article.service && a.service === article.service)
+      || Number(b.category === article.category) - Number(a.category === article.category)
       || (b.publicationDate ?? "").localeCompare(a.publicationDate ?? "")).slice(0, 3);
-  const whatsapp = getWhatsAppHref();
+  const topic = article.service ? services[article.service].toLowerCase() : "outdoor design";
+  const whatsapp = getWhatsAppHref(`Hello Outdoor Haus, I read “${article.title}”. I’d like advice on ${topic} for my Dubai home. What should I prepare for a consultation?`);
   const breadcrumbs = [
     { name: "Home", item: site.url }, { name: "Journal", item: `${site.url}/journal` },
     { name: article.title, item: canonical },
@@ -59,11 +61,12 @@ async function ArticlePageContent({ params }: PageProps<"/journal/[slug]">) {
     "@context": "https://schema.org",
     "@graph": [{
       "@type": "BlogPosting", headline: article.title, description: article.excerpt,
-      datePublished: article.publicationDate, dateModified: article.updatedAt,
+      datePublished: article.firstPublishedAt ?? article.publicationDate, dateModified: article.updatedAt,
       mainEntityOfPage: canonical, url: canonical, articleSection: article.category,
       author: { "@type": article.author === site.name ? "Organization" : "Person", name: article.author },
       publisher: { "@type": "Organization", name: site.name, url: site.url },
-      image: article.cover ? `${site.url}${coverHref(article.cover)}` : undefined,
+      image: [article.cover, ...(article.gallery ?? []).map((image) => image.id)]
+        .filter((id): id is string => !!id).map((id) => `${site.url}${coverHref(id)}`),
     }, {
       "@type": "BreadcrumbList",
       itemListElement: breadcrumbs.map((item, index) => ({ "@type": "ListItem", position: index + 1, ...item })),
@@ -84,7 +87,7 @@ async function ArticlePageContent({ params }: PageProps<"/journal/[slug]">) {
           <h2 className="font-serif text-4xl">Discuss your outdoor project</h2>
           <div className="mt-5 flex flex-wrap gap-3">
             <a className="border px-4 py-2" href="#journal-enquiry">Request a Consultation</a>
-            {whatsapp && <a className="border px-4 py-2" href={whatsapp} target="_blank" rel="noopener noreferrer">Message on WhatsApp</a>}
+            {whatsapp && <a className="border px-4 py-2" href={whatsapp} target="_blank" rel="noopener noreferrer">Ask about {topic} on WhatsApp</a>}
             {article.service && <Link className="border px-4 py-2" href={`/services/${article.service}`}>{services[article.service]}</Link>}
           </div>
         </div>

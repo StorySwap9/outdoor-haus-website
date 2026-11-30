@@ -29,6 +29,7 @@ export const articleInput = z.strictObject({
   category: categorySchema,
   author: z.string().trim().min(2).max(80).default("Outdoor Haus"),
   coverAlt: optionalText(160),
+  coverCaption: optionalText(240),
   seoTitle: optionalText(75),
   metaDescription: optionalText(180),
   canonical: canonicalSchema.default(""),
@@ -40,13 +41,25 @@ export const articleInput = z.strictObject({
 });
 
 export type ArticleInput = z.infer<typeof articleInput>;
+export const galleryDetail = z.object({
+  alt: z.string().trim().min(1).max(160),
+  caption: optionalText(240),
+  stage: z.enum(["gallery", "before", "after"]),
+  position: z.coerce.number().int().min(1).max(12),
+});
+
+export type GalleryImage = z.infer<typeof galleryDetail> & { id: string };
+
 export type Article = ArticleInput & {
   id: string;
   revision: number;
   updatedAt: string;
   publicationDate: string | null;
+  firstPublishedAt?: string | null;
   status: "draft" | "scheduled" | "published";
   cover: string | null;
+  coverInBlob?: boolean;
+  gallery?: GalleryImage[];
   redirects: string[];
   wasPublic: boolean;
 };

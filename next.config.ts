@@ -9,13 +9,20 @@ const nextConfig: NextConfig = {
   },
   partialPrefetching: true,
   async headers() {
-    return [{
-      source: "/admin/:path*",
-      headers: [
-        { key: "X-Robots-Tag", value: "noindex, nofollow" },
-        { key: "Referrer-Policy", value: "no-referrer" },
-      ],
-    }];
+    return [
+      ...(process.env.VERCEL_ENV === "preview" ? [{
+        source: "/:path*",
+        headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }],
+      }] : []),
+      {
+        source: "/admin/:path*",
+        headers: [
+          { key: "X-Robots-Tag", value: "noindex, nofollow" },
+          { key: "Referrer-Policy", value: "no-referrer" },
+          { key: "Cache-Control", value: "private, no-store" },
+        ],
+      },
+    ];
   },
   images: {
     qualities: [75, 100],

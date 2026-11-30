@@ -1,11 +1,10 @@
 "use server";
 
-import { randomUUID } from "node:crypto";
 import { redirect } from "next/navigation";
-import sharp from "sharp";
+import { deleteMedia, uploadMedia } from "@/lib/journal/media";
 import { isJournalAdmin } from "@/lib/journal/auth";
-import { articleInput, categorySchema, type Article } from "@/lib/journal/schema";
-import { JournalError, mutateJournal, writeArticle } from "@/lib/journal/store";
+import { articleInput, categorySchema, galleryDetail, isPublic, type Article } from "@/lib/journal/schema";
+import { JournalError, mutateJournal, readJournal, writeArticle } from "@/lib/journal/store";
 
 const dashboard = "/admin/journal";
 
@@ -32,27 +31,14 @@ async function result(success: string, work: () => Promise<void>, articleId = ""
   redirect(`${dashboard}?${params}`);
 }
 
-async function prepareCover(form: FormData) {
-  const file = form.get("cover");
-  if (!(file instanceof File) || !file.size) return undefined;
-  if (file.size > 2_000_000) throw new JournalError("Cover images must be 2 MB or smaller.");
-  try {
-    const image = sharp(Buffer.from(await file.arrayBuffer()), { limitInputPixels: 25_000_000, failOn: "warning" });
-    const meta = await image.metadata();
-    if (!["jpeg", "png", "webp"].includes(meta.format) || (meta.pages ?? 1) > 1) {
-      throw new Error("Invalid image");
-    }
-    const imageAt = (width: number) => image.clone().rotate()
-      .resize({ width, height: width, fit: "inside", withoutEnlargement: true })
-      .webp({ quality: 78 }).toBuffer();
-    const [mobile, full] = await Promise.all([imageAt(720), imageAt(1600)]);
-    if (mobile.length + full.length > 750_000) throw new Error("Image is too large");
-    return { id: randomUUID(), data: JSON.stringify({
-      mobile: mobile.toString("base64"), full: full.toString("base64"),
-    }) };
-  } catch {
-    throw new JournalError("Upload a static JPEG, PNG or WebP no larger than 25 megapixels that can be optimized under 750 KB.");
-  }
+function existingArticle(articles: Article[], id: string, revision: number) {
+  const article = articles.find((entry) => entry.id === id);
+  if (!article || article.revision !== revision) throw new JournalError("This article changed. Reload and try again.");
+  return article;
+}
+
+async function cleanAfterSave(ids: string[]) {
+  await Promise.all(ids.map(deleteMedia));
 }
 
 export async function saveArticle(form: FormData) {
@@ -62,16 +48,21 @@ export async function saveArticle(form: FormData) {
     const action = text(form, "intent");
     const revision = Number(text(form, "revision"));
     if (action === "delete") {
+      const current = existingArticle((await readJournal()).articles, id, revision);
       await mutateJournal((journal) => {
-        if (!journal.articles.some((article) => article.id === id && article.revision === revision)) {
-          throw new JournalError("This article changed. Reload and try again.");
-        }
+        existingArticle(journal.articles, id, revision);
+        const publicSlugs = isPublic(current) || current.wasPublic ? [current.slug] : [];
+        journal.retiredSlugs = [...new Set([...(journal.retiredSlugs ?? []), ...publicSlugs, ...current.redirects])];
         journal.articles = journal.articles.filter((article) => article.id !== id);
       });
+      await cleanAfterSave([
+        ...(current.cover && current.coverInBlob ? [current.cover] : []),
+        ...(current.gallery ?? []).map((image) => image.id),
+      ]);
       return;
     }
 
-    const fields = ["title", "slug", "excerpt", "body", "category", "author", "coverAlt", "seoTitle",
+    const fields = ["title", "slug", "excerpt", "body", "category", "author", "coverAlt", "coverCaption", "seoTitle",
       "metaDescription", "canonical", "primaryKeyword", "editorialNotes"];
     const parsed = articleInput.safeParse({
       ...Object.fromEntries(fields.map((field) => [field, text(form, field)])),
@@ -87,7 +78,14 @@ export async function saveArticle(form: FormData) {
         new Date(when + 4 * 60 * 60 * 1000).toISOString().slice(0, 16) !== rawDate)) {
       throw new JournalError("Enter a valid future publication time in Dubai time.");
     }
-    const upload = await prepareCover(form);
+    const existing = id ? existingArticle((await readJournal()).articles, id, revision) : undefined;
+    const file = form.get("cover");
+    const hasUpload = file instanceof File && file.size > 0;
+    const removeCover = form.has("removeCover");
+    if ((hasUpload || (existing?.cover && !removeCover)) && !parsed.data.coverAlt) {
+      throw new JournalError("Enter alt text for the cover image.");
+    }
+    const upload = hasUpload ? await uploadMedia(file) : undefined;
     await mutateJournal((journal) => {
       const current = journal.articles.find((article) => article.id === id);
       const status: Article["status"] = action === "publish" ? "published" : action === "schedule" ? "scheduled" : "draft";
@@ -95,10 +93,15 @@ export async function saveArticle(form: FormData) {
         ? current?.publicationDate && Date.parse(current.publicationDate) <= Date.now()
           ? current.publicationDate : new Date().toISOString()
         : status === "scheduled" ? new Date(when).toISOString() : null;
-      const cover = upload?.id ?? (form.has("removeCover") ? null : undefined);
-      if ((cover === undefined ? current?.cover : cover) && !parsed.data.coverAlt) throw new JournalError("Enter alt text for the cover image.");
-      writeArticle(journal, parsed.data, { id: id || undefined, revision, status, publicationDate, cover });
-    }, upload);
+      const stages = new Set(current?.gallery?.map((image) => image.stage));
+      if (status !== "draft" && stages.has("before") !== stages.has("after")) {
+        throw new JournalError("Add both a Before and an After image before approving the comparison.");
+      }
+      const cover = upload ?? (removeCover ? null : undefined);
+      writeArticle(journal, parsed.data, { id: id || undefined, revision, status, publicationDate, cover,
+        coverInBlob: cover === undefined ? undefined : !!upload });
+    });
+    if ((upload || removeCover) && existing?.cover && existing.coverInBlob) await deleteMedia(existing.cover);
   }, text(form, "intent") === "delete" ? "" : id);
 }
 
@@ -152,4 +155,40 @@ export async function changeCategory(form: FormData) {
         : article);
     });
   });
+}
+
+export async function saveGalleryImage(form: FormData) {
+  await authorize();
+  const id = text(form, "id");
+  await result("Gallery updated.", async () => {
+    const revision = Number(text(form, "revision"));
+    const current = existingArticle((await readJournal()).articles, id, revision);
+    if (current.status !== "draft") throw new JournalError("Return the article to draft before changing its gallery.");
+    const imageId = text(form, "imageId");
+    const gallery = current.gallery ?? [];
+    const index = gallery.findIndex((image) => image.id === imageId);
+    if (imageId && index === -1) throw new JournalError("Image no longer exists.");
+    const remove = text(form, "intent") === "remove" && index !== -1;
+    const next = [...gallery];
+    if (remove) {
+      next.splice(index, 1);
+    } else {
+      const details = galleryDetail.safeParse(Object.fromEntries(["alt", "caption", "stage", "position"].map((key) => [key, text(form, key)])));
+      if (!details.success) throw new JournalError("Enter alt text, a valid image label and a position from 1 to 12.");
+      const file = form.get("image");
+      if (!imageId && next.length >= 12) throw new JournalError("A gallery can contain up to 12 images.");
+      const replacement = file instanceof File && file.size ? await uploadMedia(file) : imageId;
+      if (!replacement) throw new JournalError("Choose an image to upload.");
+      if (index !== -1) next.splice(index, 1);
+      next.splice(details.data.position - 1, 0, { ...details.data, id: replacement });
+    }
+    await mutateJournal((journal) => {
+      const article = existingArticle(journal.articles, id, revision);
+      if (article.status !== "draft") throw new JournalError("Return the article to draft before changing its gallery.");
+      article.gallery = next.map((image, index) => ({ ...image, position: index + 1 }));
+      article.revision++;
+      article.updatedAt = new Date().toISOString();
+    });
+    if (imageId && !next.some((image) => image.id === imageId)) await deleteMedia(imageId);
+  }, id);
 }

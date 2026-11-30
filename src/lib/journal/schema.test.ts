@@ -31,6 +31,8 @@ describe("journal editorial workflow", () => {
     const draft = writeArticle(journal, input, { ...published, status: "draft", publicationDate: null });
     const renamed = writeArticle(journal, { ...input, slug: "new-slug" }, { ...draft, status: "published", publicationDate });
     expect(renamed.redirects).toEqual([input.slug]);
+    expect(renamed.firstPublishedAt).toBe(publicationDate);
+    expect(() => writeArticle(journal, input, { ...renamed })).toThrow(/slug/);
     expect(() => writeArticle(journal, input, { status: "draft", publicationDate: null })).toThrow(/slug/);
     expect(() => writeArticle(journal, input, { ...draft, status: "draft" })).toThrow(/changed/);
   });

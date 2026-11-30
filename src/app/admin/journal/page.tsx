@@ -5,7 +5,7 @@ import { Suspense } from "react";
 import { isJournalAdmin } from "@/lib/journal/auth";
 import { isPublic, services, type Article } from "@/lib/journal/schema";
 import { readJournal } from "@/lib/journal/store";
-import { changeCategory, importDraft, saveArticle } from "./actions";
+import { changeCategory, importDraft, saveArticle, saveGalleryImage } from "./actions";
 import { JournalSessionButton } from "./session-buttons";
 
 export const metadata: Metadata = {
@@ -17,7 +17,7 @@ const control = "mt-1 w-full border border-charcoal/30 bg-white/40 px-3 py-2";
 const button = "border border-charcoal px-4 py-2 text-sm";
 const textFields = [
   ["title", "Title", 140], ["slug", "URL slug", 100], ["author", "Author", 80],
-  ["coverAlt", "Cover alt text", 160], ["seoTitle", "SEO title", 75],
+  ["coverAlt", "Cover alt text", 160], ["coverCaption", "Cover caption", 240], ["seoTitle", "SEO title", 75],
   ["metaDescription", "Meta description", 180], ["canonical", "Canonical URL", 300],
   ["primaryKeyword", "Primary keyword", 100],
 ] as const;
@@ -57,7 +57,7 @@ function ArticleForm({ article, categories }: { article?: Article; categories: s
         <textarea className={control} name="excerpt" defaultValue={article?.excerpt} maxLength={320} required rows={2} />
       </label>
       <label className="sm:col-span-2">Article body
-        <span className="block text-sm">Use ## for section headings and a blank line between paragraphs.</span>
+        <span className="block text-sm">Use ## for section headings and a blank line between paragraphs. Link to a service with [label](/services/pergolas).</span>
         <textarea className={control} name="body" defaultValue={article?.body} maxLength={24000} required rows={14} />
       </label>
       <label className="sm:col-span-2">Private editorial notes
@@ -84,6 +84,40 @@ function ArticleForm({ article, categories }: { article?: Article; categories: s
         {article && <Link className={button} href={`/admin/journal/preview/${article.id}`}>Preview saved article</Link>}
       </div>
     </form>
+  );
+}
+
+function GalleryEditor({ article }: { article: Article }) {
+  if (article.status !== "draft") return <p className="mt-6">Return this article to draft to edit its gallery.</p>;
+  const gallery = article.gallery ?? [];
+  return (
+    <section className="mt-8 space-y-4" aria-labelledby="gallery-heading">
+      <h3 id="gallery-heading" className="font-serif text-3xl">Article gallery</h3>
+      <p className="text-sm">Upload one image at a time. Use Before or After to group images in the project comparison.</p>
+      {[...gallery, ...(gallery.length < 12 ? [null] : [])].map((image) => (
+        <form action={saveGalleryImage} key={image?.id ?? "new"} className="grid gap-3 border-t border-charcoal/20 pt-4 sm:grid-cols-2">
+          <input type="hidden" name="id" value={article.id} />
+          <input type="hidden" name="revision" value={article.revision} />
+          <input type="hidden" name="imageId" value={image?.id ?? ""} />
+          {image && <Image src={`/api/journal/covers/${image.id}?size=small`} alt={image.alt} width={200} height={140} unoptimized className="h-auto w-48 sm:col-span-2" />}
+          <label>Alt text<input className={control} name="alt" required maxLength={160} defaultValue={image?.alt} /></label>
+          <label>Caption<input className={control} name="caption" maxLength={240} defaultValue={image?.caption} /></label>
+          <label>Image label
+            <select className={control} name="stage" defaultValue={image?.stage ?? "gallery"}>
+              <option value="gallery">Gallery</option><option value="before">Before</option><option value="after">After</option>
+            </select>
+          </label>
+          <label>Position<input className={control} name="position" type="number" min={1} max={12} required defaultValue={image?.position ?? gallery.length + 1} /></label>
+          <label>{image ? "Replace image" : "New image"}
+            <input className={control} type="file" name="image" required={!image} accept="image/jpeg,image/png,image/webp" />
+          </label>
+          <div className="flex items-end gap-2">
+            <button className={button}>{image ? "Save image" : "Add image"}</button>
+            {image && <button className={button} name="intent" value="remove" formNoValidate>Remove image</button>}
+          </div>
+        </form>
+      ))}
+    </section>
   );
 }
 
@@ -122,6 +156,7 @@ async function Dashboard({ searchParams }: { searchParams: PageProps<"/admin/jou
         <h2 className="mb-4 font-serif text-3xl">{article ? `Edit ${article.title}` : "New article"}</h2>
         {article && <p className="mb-4 text-sm">Updated {dubaiInput(article.updatedAt).replace("T", " ")} Dubai</p>}
         <ArticleForm key={article?.id ?? "new"} article={article} categories={journal.categories} />
+        {article && <GalleryEditor article={article} />}
         {article && (
           <details className="mt-4">
             <summary className="cursor-pointer underline">Delete this article</summary>

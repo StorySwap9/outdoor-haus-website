@@ -7,7 +7,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const { articles } = await publicJournal();
   return [
     { url: `${site.url}/journal` },
-    ...articles.map((article) => ({ url: `${site.url}/journal/${article.slug}`, lastModified: article.updatedAt })),
+    ...articles.filter((article) => !article.canonical || article.canonical === `${site.url}/journal/${article.slug}`)
+      .map((article) => ({ url: `${site.url}/journal/${article.slug}`, lastModified: article.updatedAt })),
     {
       url: site.url,
       changeFrequency: "monthly",

@@ -13,7 +13,14 @@ export async function proxy(request: NextRequest) {
   if (!slugSchema.safeParse(slug).success) return missing();
 
   // Redirect before streaming starts so crawlers and browsers receive an HTTP 308.
-  const { articles } = await readPublicJournal();
+  let articles;
+  try {
+    ({ articles } = await readPublicJournal());
+  } catch {
+    return new NextResponse("The Journal is temporarily unavailable.", {
+      status: 503, headers: { "Cache-Control": "no-store", "Retry-After": "60" },
+    });
+  }
   const article = articles.find((entry) => entry.slug === slug || entry.redirects.includes(slug));
   if (!article) return missing();
   if (article.slug === slug) return NextResponse.next();
