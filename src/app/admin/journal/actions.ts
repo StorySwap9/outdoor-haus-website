@@ -1,5 +1,6 @@
 "use server";
 
+import { createHash } from "node:crypto";
 import starterDrafts from "../../../../docs/journal-drafts.json";
 import { redirect } from "next/navigation";
 import { deleteMedia, uploadMedia } from "@/lib/journal/media";
@@ -128,6 +129,28 @@ async function saveImportedDrafts(entries: unknown, skipExisting = false) {
 export async function importStarterDrafts() {
   await authorize();
   await result("Starter drafts checked. Any missing drafts were added.", () => saveImportedDrafts(starterDrafts, true));
+}
+
+export async function applyPergolaDraftRevision(form: FormData) {
+  await authorize();
+  const id = text(form, "id");
+  const revision = Number(text(form, "revision"));
+  await result("Updated the pergola draft.", async () => {
+    const revised = starterDrafts.find((draft) => draft.slug === "motorized-vs-fixed-aluminium-pergolas");
+    if (!revised) throw new JournalError("The revised starter draft is unavailable.");
+    await mutateJournal((journal) => {
+      const current = existingArticle(journal.articles, id, revision);
+      const originalCopy = createHash("sha256").update(current.body).digest("hex") === "85934c85c4906cdc51cbe8a2fb07c71dbada0c026f7ade298926607638fe03e5";
+      if (current.status !== "draft" || current.slug !== revised.slug || !originalCopy
+        || current.title !== "Motorized vs Fixed Aluminium Pergolas") {
+        throw new JournalError("This draft already changed. Use the editor to keep your changes and update the copy.");
+      }
+      writeArticle(journal, {
+        ...current, title: revised.title, body: revised.body, excerpt: revised.excerpt,
+        seoTitle: revised.seoTitle, metaDescription: revised.metaDescription,
+      }, { id, revision, status: "draft", publicationDate: null });
+    });
+  }, id);
 }
 
 export async function importDraft(form: FormData) {

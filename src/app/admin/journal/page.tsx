@@ -5,7 +5,7 @@ import { Suspense } from "react";
 import { isJournalAdmin } from "@/lib/journal/auth";
 import { isPublic, services, type Article } from "@/lib/journal/schema";
 import { readJournal } from "@/lib/journal/store";
-import { changeCategory, importDraft, importStarterDrafts, saveArticle, saveGalleryImage } from "./actions";
+import { applyPergolaDraftRevision, changeCategory, importDraft, importStarterDrafts, saveArticle, saveGalleryImage } from "./actions";
 import { JournalSessionButton } from "./session-buttons";
 
 export const metadata: Metadata = {
@@ -160,6 +160,14 @@ async function Dashboard({ searchParams }: { searchParams: PageProps<"/admin/jou
       <section id="editor" className="scroll-mt-24">
         <h2 className="mb-4 font-serif text-3xl">{article ? `Edit ${article.title}` : "New article"}</h2>
         {article && <p className="mb-4 text-sm">Updated {dubaiInput(article.updatedAt).replace("T", " ")} Dubai</p>}
+        {article?.status === "draft" && article.slug === "motorized-vs-fixed-aluminium-pergolas"
+          && article.title === "Motorized vs Fixed Aluminium Pergolas" && (
+          <form action={applyPergolaDraftRevision} className="mb-5">
+            <input type="hidden" name="id" value={article.id} />
+            <input type="hidden" name="revision" value={article.revision} />
+            <button className={button}>Apply revised Outdoor Haus copy</button>
+          </form>
+        )}
         <ArticleForm key={article?.id ?? "new"} article={article} categories={journal.categories} />
         {article && <GalleryEditor article={article} />}
         {article && (
