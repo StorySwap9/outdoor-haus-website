@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { deleteMedia, uploadMedia } from "@/lib/journal/media";
 import { isJournalAdmin } from "@/lib/journal/auth";
 import { articleInput, categorySchema, galleryDetail, isPublic, type Article } from "@/lib/journal/schema";
-import { JournalError, contentFingerprint, mutateJournal, readJournal, writeArticle } from "@/lib/journal/store";
+import { JournalError, JournalStorageError, contentFingerprint, mutateJournal, readJournal, writeArticle } from "@/lib/journal/store";
 
 const dashboard = "/admin/journal";
 
@@ -25,7 +25,7 @@ async function result(success: string, work: () => Promise<void>, articleId = ""
     await work();
   } catch (error) {
     failed = true;
-    message = error instanceof JournalError ? error.message : "Journal operation failed. Check storage configuration and try again.";
+    message = error instanceof JournalError || error instanceof JournalStorageError ? error.message : "Journal operation failed. Check storage configuration and try again.";
   }
   const params = new URLSearchParams({ [failed ? "error" : "notice"]: message });
   if (articleId) params.set("edit", articleId);

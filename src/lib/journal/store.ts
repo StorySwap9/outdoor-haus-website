@@ -9,6 +9,16 @@ const key = "outdoor-haus:journal:v1";
 const empty = (): Journal => ({ articles: [], categories: [...defaultCategories] });
 
 export class JournalError extends Error {}
+export class JournalStorageError extends Error {}
+
+function storageFailure(status: number, command: string, providerError: unknown) {
+  const reason = typeof providerError === "string" ? providerError : "";
+  const denied = status === 401 || status === 403 || /read.?only|wrongpass|noauth|noperm|not allowed|permission/i.test(reason);
+  console.error("[journal] Redis command failed", { status, command, denied });
+  return new JournalStorageError(denied
+    ? "Upstash denied the request. Check that the preview token belongs to this database and has write access."
+    : `Upstash could not complete the ${command} operation (HTTP ${status}).`);
+}
 
 export async function journalRedis<T>(command: (string | number)[]): Promise<T> {
   const config = readUpstashConfig();
@@ -16,13 +26,14 @@ export async function journalRedis<T>(command: (string | number)[]): Promise<T> 
   const response = await fetch(config.url, {
     method: "POST",
     headers: { Authorization: `Bearer ${config.token}`, "Content-Type": "application/json" },
-    body: JSON.stringify(command),
+    body: JSON.stringify(command.map(String)),
     cache: "no-store",
     signal: AbortSignal.timeout(8000),
   });
-  if (!response.ok) throw new Error("Journal storage request failed");
-  const result = await response.json() as { error?: string; result: T };
-  if (result.error) throw new Error("Journal storage command failed");
+  const result = await response.json().catch(() => null) as { error?: string; result: T } | null;
+  if (!response.ok || !result || result.error || !Object.hasOwn(result, "result")) {
+    throw storageFailure(response.status, String(command[0]), result?.error);
+  }
   return result.result;
 }
 
@@ -54,6 +65,11 @@ export async function mutateJournal(change: (journal: Journal) => void) {
     const removed = previousCovers.filter((id) => !data.articles.some((article) => article.cover === id));
     const next = JSON.stringify(data);
     if (Buffer.byteLength(next) > 1_500_000) throw new JournalError("Journal content storage limit reached.");
+    if (raw === null) {
+      // Initialize an empty database without overwriting a concurrent first write.
+      if (await journalRedis<"OK" | null>(["SET", key, next, "NX"]) === "OK") return;
+      continue;
+    }
     const keys = [key, ...removed.map(coverKey)];
     const saved = await journalRedis<number>([
       "EVAL",
