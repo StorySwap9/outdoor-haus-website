@@ -1,6 +1,6 @@
 import type { MetadataRoute } from "next";
 import { site } from "@/config/site";
-
+import { articleImagePaths } from "@/lib/journal/article-layout";
 import { publicJournal } from "@/lib/journal/store";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
@@ -8,7 +8,11 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   return [
     { url: `${site.url}/journal` },
     ...articles.filter((article) => !article.canonical || article.canonical === `${site.url}/journal/${article.slug}`)
-      .map((article) => ({ url: `${site.url}/journal/${article.slug}`, lastModified: article.updatedAt })),
+      .map((article) => ({
+        url: `${site.url}/journal/${article.slug}`,
+        lastModified: article.updatedAt,
+        images: articleImagePaths(article).map((path) => `${site.url}${path}`),
+      })),
     {
       url: site.url,
       changeFrequency: "monthly",

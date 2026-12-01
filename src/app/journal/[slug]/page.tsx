@@ -2,10 +2,11 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, permanentRedirect } from "next/navigation";
 import { EnquiryForm } from "@/components/enquiry-form";
-import { articleHref, coverHref, JournalCard, JournalStory } from "@/components/journal";
+import { articleHref, JournalCard, JournalStory } from "@/components/journal";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { getWhatsAppHref, site } from "@/config/site";
+import { articleImageHref, articleImagePaths, primaryArticleImage } from "@/lib/journal/article-layout";
 import { services, slugSchema } from "@/lib/journal/schema";
 import { publicJournal } from "@/lib/journal/store";
 
@@ -27,18 +28,21 @@ export async function generateMetadata({ params }: PageProps<"/journal/[slug]">)
   const title = article.seoTitle || article.title;
   const description = article.metaDescription || article.excerpt;
   const url = article.canonical || `${site.url}${articleHref(article.slug)}`;
+  const image = primaryArticleImage(article);
+  const socialImage = image && { url: articleImageHref(image.id), alt: image.alt };
   return {
     title, description, alternates: { canonical: url },
+    robots: { index: true, follow: true, googleBot: { "max-image-preview": "large" } },
     openGraph: {
       siteName: site.name, locale: "en_AE",
       type: "article", title, description, url,
       publishedTime: article.firstPublishedAt ?? article.publicationDate ?? undefined,
       modifiedTime: article.updatedAt,
-      images: article.cover ? [{ url: coverHref(article.cover), alt: article.coverAlt }] : undefined,
+      images: socialImage ? [socialImage] : undefined,
     },
     twitter: {
-      card: article.cover ? "summary_large_image" : "summary",
-      title, description, images: article.cover ? [coverHref(article.cover)] : undefined,
+      card: socialImage ? "summary_large_image" : "summary",
+      title, description, images: socialImage ? [socialImage] : undefined,
     },
   };
 }
@@ -57,6 +61,7 @@ async function ArticlePageContent({ params }: PageProps<"/journal/[slug]">) {
     { name: "Home", item: site.url }, { name: "Journal", item: `${site.url}/journal` },
     { name: article.title, item: canonical },
   ];
+  const images = articleImagePaths(article).map((path) => `${site.url}${path}`);
   const structuredData = {
     "@context": "https://schema.org",
     "@graph": [{
@@ -65,8 +70,7 @@ async function ArticlePageContent({ params }: PageProps<"/journal/[slug]">) {
       mainEntityOfPage: canonical, url: canonical, articleSection: article.category,
       author: { "@type": article.author === site.name ? "Organization" : "Person", name: article.author },
       publisher: { "@type": "Organization", name: site.name, url: site.url },
-      image: [article.cover, ...(article.gallery ?? []).map((image) => image.id)]
-        .filter((id): id is string => !!id).map((id) => `${site.url}${coverHref(id)}`),
+      image: images.length ? images : undefined,
     }, {
       "@type": "BreadcrumbList",
       itemListElement: breadcrumbs.map((item, index) => ({ "@type": "ListItem", position: index + 1, ...item })),

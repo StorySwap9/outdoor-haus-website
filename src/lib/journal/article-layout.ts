@@ -18,3 +18,17 @@ export function imageSection(article: Article, image: GalleryImage, headings: re
   const section = image.section ?? existing;
   return section && headings.includes(section) ? section : "";
 }
+
+export function articleImageHref(id: string) {
+  return `/api/journal/covers/${id}`;
+}
+
+export function primaryArticleImage(article: Article) {
+  if (article.cover) return { id: article.cover, alt: article.coverAlt };
+  return article.gallery?.find((image) => image.stage === "gallery") ?? article.gallery?.[0];
+}
+
+export function articleImagePaths(article: Article) {
+  const ids = [article.cover, ...(article.gallery ?? []).map((image) => image.id)];
+  return [...new Set(ids.filter((id): id is string => !!id))].map(articleImageHref);
+}

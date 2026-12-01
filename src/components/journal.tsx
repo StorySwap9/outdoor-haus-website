@@ -1,14 +1,10 @@
-import { articleSections, imageSection } from "@/lib/journal/article-layout";
+import { articleImageHref, articleSections, imageSection, primaryArticleImage } from "@/lib/journal/article-layout";
 import Image from "next/image";
 import Link from "next/link";
 import { readingMinutes, services, type Article, type GalleryImage } from "@/lib/journal/schema";
 
 export function articleHref(slug: string) {
   return `/journal/${slug}`;
-}
-
-export function coverHref(cover: string) {
-  return `/api/journal/covers/${cover}`;
 }
 
 export function JournalCover({ article, hero = false }: { article: Article; hero?: boolean }) {
@@ -23,8 +19,8 @@ function Figure({ id, alt, caption, hero = false, uncropped = false }: {
     <figure>
       <div className={`relative overflow-hidden bg-charcoal/5 ${hero ? "aspect-[16/9]" : "aspect-[4/3]"}`}>
         <picture>
-          <source media="(max-width: 640px)" srcSet={`${coverHref(id)}?size=small`} />
-          <Image fill unoptimized src={coverHref(id)} alt={alt} className={uncropped ? "object-contain" : "object-cover"}
+          <source media="(max-width: 640px)" srcSet={`${articleImageHref(id)}?size=small`} />
+          <Image fill unoptimized src={articleImageHref(id)} alt={alt} className={uncropped ? "object-contain" : "object-cover"}
             loading={hero ? "eager" : "lazy"} />
         </picture>
       </div>
@@ -63,13 +59,11 @@ function linkedText(text: string) {
 }
 
 export function JournalCard({ article }: { article: Article }) {
-  const fallback = article.gallery?.find((image) => image.stage === "gallery") ?? article.gallery?.[0];
+  const image = primaryArticleImage(article);
   return (
     <article className="border-t border-charcoal/25 pt-4">
       <Link className="group block" href={articleHref(article.slug)}>
-        {article.cover ? <JournalCover article={article} /> : fallback && (
-          <Figure id={fallback.id} alt={fallback.alt} />
-        )}
+        {image && <Figure id={image.id} alt={image.alt} />}
         <p className="mt-4 text-sm text-charcoal/80">{article.category} · {readingMinutes(article.body)} min read</p>
         <h3 className="mt-2 font-serif text-3xl leading-tight group-hover:underline">{article.title}</h3>
       </Link>
