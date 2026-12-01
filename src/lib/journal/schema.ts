@@ -46,6 +46,7 @@ export const galleryDetail = z.object({
   caption: optionalText(240),
   stage: z.enum(["gallery", "before", "after"]),
   position: z.coerce.number().int().min(1).max(12),
+  section: z.string().trim().max(240).optional(),
 });
 
 export type GalleryImage = z.infer<typeof galleryDetail> & { id: string };

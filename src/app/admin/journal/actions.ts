@@ -1,5 +1,6 @@
 "use server";
 
+import { articleSections } from "@/lib/journal/article-layout";
 import { createHash } from "node:crypto";
 import starterDrafts from "../../../../docs/journal-drafts.json";
 import { redirect } from "next/navigation";
@@ -211,14 +212,18 @@ export async function saveGalleryImage(form: FormData) {
     if (remove) {
       next.splice(index, 1);
     } else {
-      const details = galleryDetail.safeParse(Object.fromEntries(["alt", "caption", "stage", "position"].map((key) => [key, text(form, key)])));
+      const details = galleryDetail.safeParse(Object.fromEntries(["alt", "caption", "stage", "position", "section"].map((key) => [key, text(form, key)])));
       if (!details.success) throw new JournalError("Enter alt text, a valid image label and a position from 1 to 12.");
+      const section = details.data.stage === "gallery" ? details.data.section : "";
+      if (section && !articleSections(current.body).some((entry) => entry.heading === section)) {
+        throw new JournalError("That section no longer exists. Choose another section or End of article.");
+      }
       const file = form.get("image");
       if (!imageId && next.length >= 12) throw new JournalError("A gallery can contain up to 12 images.");
       const replacement = file instanceof File && file.size ? await uploadMedia(file) : imageId;
       if (!replacement) throw new JournalError("Choose an image to upload.");
       if (index !== -1) next.splice(index, 1);
-      next.splice(details.data.position - 1, 0, { ...details.data, id: replacement });
+      next.splice(details.data.position - 1, 0, { ...details.data, id: replacement, section });
     }
     await mutateJournal((journal) => {
       const article = existingArticle(journal.articles, id, revision);

@@ -1,3 +1,4 @@
+import { articleSections, imageSection } from "@/lib/journal/article-layout";
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
@@ -91,10 +92,11 @@ function ArticleForm({ article, categories }: { article?: Article; categories: s
 function GalleryEditor({ article }: { article: Article }) {
   if (article.status !== "draft") return <p className="mt-6">Return this article to draft to edit its gallery.</p>;
   const gallery = article.gallery ?? [];
+  const headings = [...new Set(articleSections(article.body).map(({ heading }) => heading).filter((heading) => heading && heading.length <= 240))];
   return (
     <section className="mt-8 space-y-4" aria-labelledby="gallery-heading">
       <h3 id="gallery-heading" className="font-serif text-3xl">Article gallery</h3>
-      <p className="text-sm">Upload one image at a time. Use Before or After to group images in the project comparison.</p>
+      <p className="text-sm">Choose a section to place a Gallery image inside the article. Before and After images stay in the project comparison.</p>
       {[...gallery, ...(gallery.length < 12 ? [null] : [])].map((image) => (
         <form action={saveGalleryImage} key={image?.id ?? "new"} className="grid gap-3 border-t border-charcoal/20 pt-4 sm:grid-cols-2">
           <input type="hidden" name="id" value={article.id} />
@@ -106,6 +108,12 @@ function GalleryEditor({ article }: { article: Article }) {
           <label>Image label
             <select className={control} name="stage" defaultValue={image?.stage ?? "gallery"}>
               <option value="gallery">Gallery</option><option value="before">Before</option><option value="after">After</option>
+            </select>
+          </label>
+          <label>Place after section
+            <select className={control} name="section" defaultValue={image ? imageSection(article, image, headings) : ""}>
+              <option value="">End of article</option>
+              {headings.map((heading) => <option key={heading}>{heading}</option>)}
             </select>
           </label>
           <label>Position<input className={control} name="position" type="number" min={1} max={12} required defaultValue={image?.position ?? gallery.length + 1} /></label>
