@@ -1,10 +1,11 @@
 "use server";
 
+import starterDrafts from "../../../../docs/journal-drafts.json";
 import { redirect } from "next/navigation";
 import { deleteMedia, uploadMedia } from "@/lib/journal/media";
 import { isJournalAdmin } from "@/lib/journal/auth";
 import { articleInput, categorySchema, galleryDetail, isPublic, type Article } from "@/lib/journal/schema";
-import { JournalError, mutateJournal, readJournal, writeArticle } from "@/lib/journal/store";
+import { JournalError, contentFingerprint, mutateJournal, readJournal, writeArticle } from "@/lib/journal/store";
 
 const dashboard = "/admin/journal";
 
@@ -105,29 +106,43 @@ export async function saveArticle(form: FormData) {
   }, text(form, "intent") === "delete" ? "" : id);
 }
 
+async function saveImportedDrafts(entries: unknown, skipExisting = false) {
+  const list = Array.isArray(entries) ? entries : [entries];
+  if (!list.length || list.length > 10) throw new JournalError("Import between 1 and 10 drafts.");
+  await mutateJournal((journal) => {
+    list.forEach((item, index) => {
+      if (!item || typeof item !== "object" || Array.isArray(item)) throw new JournalError(`Draft ${index + 1} must be a JSON object.`);
+      const input = { ...item };
+      delete input.status;
+      const parsed = articleInput.safeParse(input);
+      if (!parsed.success) throw new JournalError(`Draft ${index + 1} has invalid fields: ${parsed.error.issues.map((issue) => issue.path.join(".")).join(", ")}.`);
+      const draft = parsed.data;
+      if (skipExisting && (journal.retiredSlugs?.includes(draft.slug) || journal.articles.some((article) =>
+        article.slug === draft.slug || article.redirects.includes(draft.slug) ||
+        contentFingerprint(article.body) === contentFingerprint(draft.body)))) return;
+      writeArticle(journal, draft, { status: "draft", publicationDate: null });
+    });
+  });
+}
+
+export async function importStarterDrafts() {
+  await authorize();
+  await result("Starter drafts checked. Any missing drafts were added.", () => saveImportedDrafts(starterDrafts, true));
+}
+
 export async function importDraft(form: FormData) {
   await authorize();
   await result("Drafts imported.", async () => {
-    const raw = text(form, "json");
+    const raw = text(form, "json").trim();
     if (raw.length > 160_000) throw new JournalError("JSON import is too large.");
     let entries: unknown;
     try {
-      entries = JSON.parse(raw);
+      const fenced = /^```(?:json)?[ \t]*\r?\n([\s\S]*?)\r?\n```$/i.exec(raw);
+      entries = JSON.parse(fenced?.[1] ?? raw);
     } catch {
-      throw new JournalError("Enter valid JSON.");
+      throw new JournalError("Paste the full JSON object or array from your source.");
     }
-    const list = Array.isArray(entries) ? entries : [entries];
-    if (!list.length || list.length > 10) throw new JournalError("Import between 1 and 10 drafts.");
-    await mutateJournal((journal) => {
-      list.forEach((item, index) => {
-        if (!item || typeof item !== "object" || Array.isArray(item)) throw new JournalError(`Draft ${index + 1} must be a JSON object.`);
-        const input = { ...item };
-        delete input.status;
-        const parsed = articleInput.safeParse(input);
-        if (!parsed.success) throw new JournalError(`Draft ${index + 1} has invalid fields: ${parsed.error.issues.map((issue) => issue.path.join(".")).join(", ")}.`);
-        writeArticle(journal, parsed.data, { status: "draft", publicationDate: null });
-      });
-    });
+    await saveImportedDrafts(entries);
   });
 }
 

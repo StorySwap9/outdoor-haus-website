@@ -5,7 +5,7 @@ import { Suspense } from "react";
 import { isJournalAdmin } from "@/lib/journal/auth";
 import { isPublic, services, type Article } from "@/lib/journal/schema";
 import { readJournal } from "@/lib/journal/store";
-import { changeCategory, importDraft, saveArticle, saveGalleryImage } from "./actions";
+import { changeCategory, importDraft, importStarterDrafts, saveArticle, saveGalleryImage } from "./actions";
 import { JournalSessionButton } from "./session-buttons";
 
 export const metadata: Metadata = {
@@ -142,7 +142,12 @@ async function Dashboard({ searchParams }: { searchParams: PageProps<"/admin/jou
       {typeof query.notice === "string" && <p role="status" className="border border-sage p-3">{query.notice}</p>}
       <section>
         <h2 className="mb-4 font-serif text-3xl">Articles</h2>
-        <Link className="underline" href="/admin/journal">Create an article</Link>
+        <div className="flex flex-wrap items-center gap-4">
+          <Link className="underline" href="/admin/journal">Create an article</Link>
+          <form action={importStarterDrafts}>
+            <button className={button}>Import 5 starter drafts</button>
+          </form>
+        </div>
         <ul className="mt-4 divide-y divide-charcoal/20">
           {journal.articles.toSorted((a, b) => b.updatedAt.localeCompare(a.updatedAt)).map((entry) => (
             <li className="flex flex-wrap justify-between gap-2 py-2" key={entry.id}>
