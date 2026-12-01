@@ -1,18 +1,22 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
-import { JournalCard } from "@/components/journal";
+import { articleHref, JournalCard } from "@/components/journal";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
+import { site } from "@/config/site";
 import { publicJournal } from "@/lib/journal/store";
 
-const description = "Outdoor Haus guides to planning pergolas, outdoor kitchens, and gardens for Dubai homes.";
+const title = "Dubai Villa Outdoor Design Journal";
+const description = "Plan a Dubai villa pergola, outdoor kitchen or garden with practical design and renovation guides from Outdoor Haus.";
+const journalUrl = `${site.url}/journal`;
 
 export const metadata: Metadata = {
-  title: "Journal",
+  title,
   description,
   alternates: { canonical: "/journal" },
-  openGraph: { title: "Outdoor Haus Journal", description, url: "/journal", type: "website" },
+  openGraph: { title, description, url: journalUrl, type: "website", locale: "en_AE", siteName: site.name },
+  twitter: { card: "summary_large_image", title, description },
 };
 
 async function JournalIndex({ searchParams }: { searchParams: PageProps<"/journal">["searchParams"] }) {
@@ -23,6 +27,24 @@ async function JournalIndex({ searchParams }: { searchParams: PageProps<"/journa
     .toSorted((a, b) => (b.publicationDate ?? "").localeCompare(a.publicationDate ?? ""));
   const featured = category ? [] : articles.filter((article) => article.featured);
   const other = articles.filter((article) => !featured.includes(article));
+  const collection = {
+    "@context": "https://schema.org",
+    "@type": "CollectionPage",
+    "@id": journalUrl + "#collection",
+    url: journalUrl,
+    name: title,
+    description,
+    inLanguage: "en",
+    mainEntity: {
+      "@type": "ItemList",
+      itemListElement: [...featured, ...other].map((article, index) => ({
+        "@type": "ListItem",
+        position: index + 1,
+        name: article.title,
+        url: site.url + articleHref(article.slug),
+      })),
+    },
+  };
 
   return (
     <>
@@ -44,6 +66,9 @@ async function JournalIndex({ searchParams }: { searchParams: PageProps<"/journa
           <h2 className="mb-5 font-serif text-4xl">{category || "Latest articles"}</h2>
           <div className="grid gap-8 sm:grid-cols-2 lg:grid-cols-3">{other.map((article) => <JournalCard key={article.id} article={article} />)}</div>
         </section>
+      )}
+      {!category && articles.length > 0 && (
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(collection).replaceAll("<", "\\u003c") }} />
       )}
       {!articles.length && <p>No articles have been published{category ? " in this category" : ""} yet.</p>}
     </>
