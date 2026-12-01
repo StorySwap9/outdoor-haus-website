@@ -63,10 +63,13 @@ function linkedText(text: string) {
 }
 
 export function JournalCard({ article }: { article: Article }) {
+  const fallback = article.gallery?.find((image) => image.stage === "gallery") ?? article.gallery?.[0];
   return (
     <article className="border-t border-charcoal/25 pt-4">
       <Link className="group block" href={articleHref(article.slug)}>
-        <JournalCover article={article} />
+        {article.cover ? <JournalCover article={article} /> : fallback && (
+          <Figure id={fallback.id} alt={fallback.alt} />
+        )}
         <p className="mt-4 text-sm text-charcoal/80">{article.category} · {readingMinutes(article.body)} min read</p>
         <h3 className="mt-2 font-serif text-3xl leading-tight group-hover:underline">{article.title}</h3>
       </Link>
