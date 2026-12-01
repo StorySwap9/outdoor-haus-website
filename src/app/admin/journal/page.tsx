@@ -5,6 +5,7 @@ import { Suspense } from "react";
 import { isJournalAdmin } from "@/lib/journal/auth";
 import { isPublic, services, type Article } from "@/lib/journal/schema";
 import { readJournal } from "@/lib/journal/store";
+import { JournalImageInput } from "./journal-image-input";
 import { applyPergolaDraftRevision, changeCategory, importDraft, importStarterDrafts, saveArticle, saveGalleryImage } from "./actions";
 import { JournalSessionButton } from "./session-buttons";
 
@@ -70,8 +71,8 @@ function ArticleForm({ article, categories }: { article?: Article; categories: s
           <label><input type="checkbox" name="removeCover" /> Remove current cover</label>
         </div>
       )}
-      <label>Upload cover (JPEG, PNG or WebP, up to 2 MB)
-        <input className={control} type="file" name="cover" accept="image/jpeg,image/png,image/webp" />
+      <label>Upload cover (JPEG, PNG or WebP, up to 15 MB)
+        <JournalImageInput className={control} name="cover" />
       </label>
       <label>Schedule for (Dubai time)
         <input className={control} type="datetime-local" name="publicationDate" defaultValue={dubaiInput(article?.publicationDate)} />
@@ -109,7 +110,7 @@ function GalleryEditor({ article }: { article: Article }) {
           </label>
           <label>Position<input className={control} name="position" type="number" min={1} max={12} required defaultValue={image?.position ?? gallery.length + 1} /></label>
           <label>{image ? "Replace image" : "New image"}
-            <input className={control} type="file" name="image" required={!image} accept="image/jpeg,image/png,image/webp" />
+            <JournalImageInput className={control} name="image" required={!image} />
           </label>
           <div className="flex items-end gap-2">
             <button className={button}>{image ? "Save image" : "Add image"}</button>
