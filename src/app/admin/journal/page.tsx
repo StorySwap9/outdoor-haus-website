@@ -146,6 +146,7 @@ async function Dashboard({ searchParams }: { searchParams: PageProps<"/admin/jou
 
   return (
     <div className="space-y-14">
+      <Link href="/admin/enquiries" className="underline underline-offset-4">Enquiries admin</Link>
       <JournalSessionButton signedIn />
       {typeof query.error === "string" && <p role="alert" className="border border-red-800 p-3 text-red-800">{query.error}</p>}
       {typeof query.notice === "string" && <p role="status" className="border border-sage p-3">{query.notice}</p>}

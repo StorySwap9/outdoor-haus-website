@@ -2,7 +2,13 @@ export const ANALYTICS_CONSENT_KEY = "outdoor-haus-analytics";
 export const COOKIE_SETTINGS_EVENT = "outdoor-haus-cookie-settings";
 
 const measurementIdPattern = /^G-[A-Z0-9]+$/;
-const allowedEvents = new Set(["page_view", "whatsapp_click", "consultation_click", "generate_lead"]);
+const kitchenEvents = [
+  "view_kitchen_collection", "view_kitchen_model", "start_kitchen_configuration",
+  "select_kitchen_finish", "select_kitchen_equipment", "complete_kitchen_configuration",
+  "submit_kitchen_enquiry",
+] as const;
+export type KitchenEvent = typeof kitchenEvents[number];
+const allowedEvents = new Set(["page_view", "whatsapp_click", "consultation_click", "generate_lead", ...kitchenEvents]);
 const consentKeys = [
   "analytics_storage",
   "ad_storage",
@@ -15,7 +21,7 @@ const consentKeys = [
 
 export type AnalyticsConsent = "granted" | "denied";
 export type AnalyticsClickEvent = "whatsapp_click" | "consultation_click";
-export type AnalyticsEventName = AnalyticsClickEvent | "generate_lead" | "page_view";
+export type AnalyticsEventName = AnalyticsClickEvent | KitchenEvent | "generate_lead" | "page_view";
 
 type JournalAnalytics = { article_slug: string; article_category: string };
 
@@ -462,6 +468,10 @@ export function trackPageView(pathname: string) {
 export function trackClick(eventName: AnalyticsClickEvent) {
   if (typeof window === "undefined") return false;
   return send(eventName, journalContext());
+}
+
+export function trackKitchen(event: KitchenEvent) {
+  return send(event);
 }
 
 export function trackGenerateLead() {

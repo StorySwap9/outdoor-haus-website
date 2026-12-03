@@ -26,6 +26,10 @@ function json(status: number, body: unknown, headers?: HeadersInit) {
 }
 
 export async function POST(request: Request) {
+  if (request.headers.get("content-type")?.toLowerCase().startsWith("multipart/form-data")) {
+    const { handleKitchenQuote } = await import("@/lib/kitchens/quote-handler");
+    return handleKitchenQuote(request);
+  }
   return handleEnquiry(request);
 }
 
