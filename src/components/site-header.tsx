@@ -1,11 +1,13 @@
 "use client";
 
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { navigation, site } from "@/config/site";
+import { site } from "@/config/site";
+import { siteNavigation, type SiteNavItem } from "@/lib/navigation";
 
-function isCurrent(pathname: string, item: (typeof navigation)[number], active: string) {
+function isCurrent(pathname: string, item: SiteNavItem, active: string) {
+  if (item.href === "/outdoor-kitchens") return pathname === item.href || pathname.startsWith("/outdoor-kitchens/");
   if (item.href.startsWith("/services/") || item.href === "/contact") return pathname === item.href;
   if (pathname === "/") return active === item.id;
   return false;
@@ -17,8 +19,11 @@ function visibleItems(root: HTMLElement) {
   );
 }
 
-export function SiteHeader() {
+export function SiteHeader({ showKitchenCollection = false }: { showKitchenCollection?: boolean }) {
   const pathname = usePathname();
+  const items = useMemo(() => siteNavigation(showKitchenCollection), [showKitchenCollection]);
+  const desktopNav = showKitchenCollection ? "hidden lg:block" : "hidden md:block";
+  const mobileNav = showKitchenCollection ? "lg:hidden" : "md:hidden";
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState<string>("top");
   const headerRef = useRef<HTMLElement>(null);
@@ -30,7 +35,7 @@ export function SiteHeader() {
       return;
     }
 
-    const elements = navigation
+    const elements = items
       .filter((item) => item.href.startsWith("/#"))
       .map((item) => document.getElementById(item.id))
       .filter((item): item is HTMLElement => item !== null);
@@ -50,10 +55,10 @@ export function SiteHeader() {
 
     elements.forEach((element) => observer.observe(element));
     return () => observer.disconnect();
-  }, [pathname]);
+  }, [pathname, items]);
 
   useEffect(() => {
-    const media = window.matchMedia("(min-width: 768px)");
+    const media = window.matchMedia(showKitchenCollection ? "(min-width: 1024px)" : "(min-width: 768px)");
     const onChange = () => {
       if (media.matches) {
         setOpen(false);
@@ -62,7 +67,7 @@ export function SiteHeader() {
 
     media.addEventListener("change", onChange);
     return () => media.removeEventListener("change", onChange);
-  }, []);
+  }, [showKitchenCollection]);
 
   useEffect(() => {
     document.body.classList.toggle("overflow-hidden", open);
@@ -122,9 +127,9 @@ export function SiteHeader() {
           {site.name}
         </Link>
 
-        <nav aria-label="Primary" className="hidden md:block">
-          <ul className="flex items-center gap-5 xl:gap-8">
-            {navigation.map((item) => (
+        <nav aria-label="Primary" className={desktopNav}>
+          <ul className={`flex items-center ${showKitchenCollection ? "gap-3 xl:gap-5" : "gap-5 xl:gap-8"}`}>
+            {items.map((item) => (
               <li key={item.id}>
                 <NavLink
                   item={item}
@@ -145,7 +150,7 @@ export function SiteHeader() {
         <button
           ref={menuButtonRef}
           type="button"
-          className="inline-flex h-11 w-11 items-center justify-center md:hidden"
+          className={`inline-flex h-11 w-11 items-center justify-center ${mobileNav}`}
           aria-expanded={open}
           aria-controls={menuId}
           onClick={() => setOpen((value) => !value)}
@@ -170,10 +175,10 @@ export function SiteHeader() {
         id={menuId}
         aria-label="Mobile"
         hidden={!open}
-        className="border-t border-charcoal/10 md:hidden"
+        className={`border-t border-charcoal/10 ${mobileNav}`}
       >
         <ul className="mx-auto flex max-w-7xl flex-col px-6 py-4">
-          {navigation.map((item) => (
+          {items.map((item) => (
             <li key={item.id}>
               <NavLink
                 item={item}
@@ -200,7 +205,7 @@ function NavLink({
   className,
   onClick,
 }: {
-  item: (typeof navigation)[number];
+  item: SiteNavItem;
   pathname: string;
   active: string;
   className: string;

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { EnquiryForm } from "@/components/enquiry-form";
 import { SiteFooter } from "@/components/site-footer";
-import { SiteHeader } from "@/components/site-header";
+import { SiteHeaderBar } from "@/components/site-header-bar";
 import { getWhatsAppHref, site } from "@/config/site";
 
 const description =
@@ -42,7 +42,7 @@ export default function ContactPage() {
 
   return (
     <>
-      <SiteHeader />
+      <SiteHeaderBar />
       <main id="main" className="flex-1 pb-28">
         <section aria-labelledby="contact-page-heading" className="bg-sand">
           <div className="mx-auto grid max-w-7xl gap-12 px-6 py-16 md:px-10 md:py-24 lg:grid-cols-12 lg:gap-16">

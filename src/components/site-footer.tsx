@@ -1,10 +1,13 @@
 import Link from "next/link";
 import { CookieSettingsButton } from "@/components/analytics";
 import { ContactActions } from "@/components/contact-actions";
-import { getInstagramUrl, navigation, site } from "@/config/site";
+import { getInstagramUrl, site } from "@/config/site";
+import { isKitchenCollectionEnabled } from "@/lib/kitchen-flag";
+import { siteNavigation } from "@/lib/navigation";
 
 export function SiteFooter() {
   const instagramUrl = getInstagramUrl();
+  const items = siteNavigation(isKitchenCollectionEnabled());
 
   return (
     <footer className="border-t border-charcoal/10 bg-sand">
@@ -20,7 +23,7 @@ export function SiteFooter() {
         <nav aria-label="Footer" className="md:col-span-3">
           <p className="text-xs tracking-[0.22em] text-charcoal uppercase">Navigate</p>
           <ul className="mt-4 space-y-2">
-            {navigation.map((item) => (
+            {items.map((item) => (
               <li key={item.id}>
                 {item.href.includes("#") ? (
                   <a href={item.href} className="text-base text-charcoal underline-offset-4 hover:underline">

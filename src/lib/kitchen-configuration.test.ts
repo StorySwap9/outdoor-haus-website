@@ -1,0 +1,35 @@
+import { describe, expect, it } from "vitest";
+import { kitchenWhatsAppHref, parseKitchenConfiguration, summarizeKitchen } from "@/lib/kitchen-configuration";
+
+const configuration = {
+  model: "signature" as const,
+  cabinet: "charcoal" as const,
+  countertop: "dark-stone" as const,
+  equipment: "professional" as const,
+  orientation: "standard" as const,
+  modifications: ["customDimensions" as const],
+  requirements: "Keep the kamado at the right-hand end.",
+};
+
+describe("kitchen configuration", () => {
+  it("summarises the selection without contact details", () => {
+    const lines = summarizeKitchen(configuration);
+    const text = lines.map((line) => `${line.label}: ${line.value}`).join("\n");
+    expect(text).toContain("The Signature (OH–K02)");
+    expect(text).toContain("3,600 × 750 × 920 mm");
+    expect(text).toContain("Charcoal");
+    expect(text).toContain("Dark Stone");
+    expect(text).toContain("Napoleon 700 Series 32-inch Stainless Steel");
+    expect(text).toContain("Custom dimensions");
+    expect(text).not.toMatch(/@|971/);
+    const href = kitchenWhatsAppHref(lines);
+    expect(href).toContain("wa.me/971585758644");
+    expect(decodeURIComponent(href.replaceAll("+", " "))).toContain("The Signature");
+    expect(href).not.toMatch(/amina@|%40/);
+  });
+
+  it("rejects a stored configuration that is not in the catalog", () => {
+    expect(parseKitchenConfiguration({ ...configuration, model: "deluxe" })).toBeNull();
+    expect(parseKitchenConfiguration(configuration)?.model).toBe("signature");
+  });
+});

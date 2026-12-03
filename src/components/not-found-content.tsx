@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { SiteHeader } from "@/components/site-header";
+import { SiteHeaderBar } from "@/components/site-header-bar";
 import { WhatsAppButton } from "@/components/whatsapp-button";
 import { navigation, site } from "@/config/site";
 
@@ -16,7 +16,7 @@ const links = [
 export function NotFoundContent({ includeWhatsApp = false }: { includeWhatsApp?: boolean }) {
   return (
     <>
-      <SiteHeader />
+      <SiteHeaderBar />
       <main id="main" className="flex-1">
         <section className="bg-sand">
           <div className="mx-auto max-w-7xl px-6 py-24 md:px-10 md:py-32">

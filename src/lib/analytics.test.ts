@@ -8,6 +8,8 @@ import {
   googleTagBootstrap,
   installDataLayerGuard,
   measurementIdFrom,
+  sanitizeKitchenParams,
+  trackKitchenEvent,
   onConsentChanged,
   pageViewPayload,
   parseClickIds,
@@ -540,6 +542,42 @@ describe("Google Ads attribution", () => {
     await new Promise((resolve) => setTimeout(resolve, 0));
     expect(JSON.stringify(calls)).not.toContain("gclid");
     expect(JSON.stringify(calls)).not.toContain("ada@");
+  });
+});
+
+describe("kitchen analytics", () => {
+  it("sends catalog ids and drops contact details", () => {
+    const dataLayer: unknown[] = [];
+    installStubGtag(dataLayer);
+    installDataLayerGuard();
+    window.gtag?.("event", "submit_kitchen_enquiry", {
+      kitchen_model: "essential",
+      email: "amina@example.com",
+      phone: "+971501234567",
+      requirements: "A door on the left",
+      page_path: "/outdoor-kitchens/configure",
+    });
+    window.gtag?.("event", "purchase", { kitchen_model: "essential" });
+    expect(queuedCommands(dataLayer)).toEqual([
+      [
+        "event",
+        "submit_kitchen_enquiry",
+        { kitchen_model: "essential", page_path: "/outdoor-kitchens/configure" },
+      ],
+    ]);
+    expect(sanitizeKitchenParams({ email: "amina@example.com", equipment: "reserve" })).toEqual({
+      equipment: "reserve",
+    });
+  });
+
+  it("does not send a kitchen event before consent", () => {
+    vi.stubGlobal("window", {
+      localStorage: { getItem: () => null },
+      location: { pathname: "/outdoor-kitchens" },
+      gtag: vi.fn(),
+    });
+    expect(trackKitchenEvent("view_kitchen_collection")).toBe(false);
+    expect(window.gtag).not.toHaveBeenCalled();
   });
 });
 

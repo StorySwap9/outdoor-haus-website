@@ -1,0 +1,61 @@
+import fs from "node:fs";
+import path from "node:path";
+import {
+  barbecueEquipment,
+  cabinetFinishes,
+  countertopFinishes,
+  kitchenModelIds,
+  orientationIds,
+} from "@/content/kitchens";
+import { kitchenViews, type KitchenPhotograph } from "@/lib/kitchen-visual";
+
+const extensionType = {
+  jpg: true,
+  jpeg: true,
+  png: true,
+  webp: true,
+} as const;
+
+/**
+ * Approved photographs live at:
+ * public/kitchens/{model}/{cabinet}/{countertop}/{equipment}/{orientation}/{view}.jpg
+ * A file is used only when every folder matches a catalog id. No other image is treated as a product photograph.
+ */
+export function listKitchenPhotographs(publicRoot = path.join(process.cwd(), "public", "kitchens")): KitchenPhotograph[] {
+  if (!fs.existsSync(/*turbopackIgnore: true*/ publicRoot)) return [];
+  const photographs: KitchenPhotograph[] = [];
+
+  const walk = (directory: string) => {
+    for (const entry of fs.readdirSync(/*turbopackIgnore: true*/ directory, { withFileTypes: true })) {
+      const fullPath = path.join(directory, entry.name);
+      if (entry.isDirectory()) {
+        walk(fullPath);
+        continue;
+      }
+      const relative = path.relative(publicRoot, fullPath).split(path.sep);
+      if (relative.length !== 6) continue;
+      const [model, cabinet, countertop, equipment, orientation, file] = relative;
+      const extension = file.slice(file.lastIndexOf(".") + 1).toLowerCase();
+      const view = file.slice(0, file.lastIndexOf("."));
+      if (!(extension in extensionType)) continue;
+      if (!kitchenModelIds.includes(model as (typeof kitchenModelIds)[number])) continue;
+      if (!cabinetFinishes.some((item) => item.id === cabinet)) continue;
+      if (!countertopFinishes.some((item) => item.id === countertop)) continue;
+      if (!barbecueEquipment.some((item) => item.id === equipment)) continue;
+      if (!orientationIds.includes(orientation as (typeof orientationIds)[number])) continue;
+      if (!kitchenViews.includes(view as (typeof kitchenViews)[number])) continue;
+      photographs.push({
+        model: model as KitchenPhotograph["model"],
+        cabinet: cabinet as KitchenPhotograph["cabinet"],
+        countertop: countertop as KitchenPhotograph["countertop"],
+        equipment: equipment as KitchenPhotograph["equipment"],
+        orientation: orientation as KitchenPhotograph["orientation"],
+        view: view as KitchenPhotograph["view"],
+        src: `/kitchens/${relative.join("/")}`,
+      });
+    }
+  };
+
+  walk(publicRoot);
+  return photographs;
+}

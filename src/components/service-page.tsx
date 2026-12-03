@@ -3,7 +3,8 @@ import { ConsultationCta } from "@/components/consultation-cta";
 import { PlaceholderImage } from "@/components/placeholder-image";
 import { Reveal } from "@/components/reveal";
 import { SiteFooter } from "@/components/site-footer";
-import { SiteHeader } from "@/components/site-header";
+import { SiteHeaderBar } from "@/components/site-header-bar";
+import { isKitchenCollectionEnabled } from "@/lib/kitchen-flag";
 import { site } from "@/config/site";
 import { processSteps } from "@/content/home";
 import { servicePages, type ServicePageContent, type TextPart } from "@/content/services";
@@ -34,7 +35,7 @@ export function ServicePage({ page }: { page: ServicePageContent }) {
 
   return (
     <>
-      <SiteHeader />
+      <SiteHeaderBar />
       <main id="main" className="flex-1">
         <section aria-labelledby="service-heading" className="bg-sand">
           <div className="relative aspect-video w-full md:aspect-auto md:h-[52vh] md:max-h-[640px]">
@@ -184,6 +185,30 @@ export function ServicePage({ page }: { page: ServicePageContent }) {
             </ul>
           </div>
         </section>
+
+        {page.path === "/services/outdoor-kitchens" && isKitchenCollectionEnabled() ? (
+          <section aria-labelledby="collection-link-heading" className="border-t border-charcoal/10">
+            <div className="mx-auto max-w-7xl px-6 py-16 md:px-10 md:py-24">
+              <h2
+                id="collection-link-heading"
+                className="max-w-3xl font-serif text-4xl font-medium tracking-tight text-charcoal md:text-5xl"
+              >
+                The kitchen collection.
+              </h2>
+              <p className="mt-5 max-w-2xl text-base leading-relaxed text-charcoal md:text-lg">
+                Three aluminum outdoor kitchens are drawn for Dubai villas, from a linear barbecue kitchen to an
+                L-shaped kitchen for cooking and entertaining. Dimensions are nominal, and a quotation follows the
+                configuration.
+              </p>
+              <Link
+                href="/outdoor-kitchens"
+                className="mt-8 inline-flex text-base text-charcoal underline decoration-charcoal/40 underline-offset-4"
+              >
+                View the Kitchen Collection
+              </Link>
+            </div>
+          </section>
+        ) : null}
 
         <section aria-labelledby="service-process-heading" className="border-t border-charcoal/10">
           <div className="mx-auto max-w-7xl px-6 py-16 md:px-10 md:py-24">
