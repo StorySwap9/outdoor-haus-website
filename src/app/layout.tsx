@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import type { Metadata, Viewport } from "next";
 import { Analytics } from "@/components/analytics";
 import { WhatsAppButton } from "@/components/whatsapp-button";
@@ -115,7 +116,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         </a>
         {children}
         <WhatsAppButton />
-        <Analytics measurementId={process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID} />
+        <Suspense fallback={null}><Analytics measurementId={process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID} /></Suspense>
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(organizationJsonLd()) }}

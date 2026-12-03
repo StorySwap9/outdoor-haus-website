@@ -1,3 +1,4 @@
+import { kitchenCollectionEnabled } from "@/config/kitchen-collection";
 import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
@@ -216,6 +217,9 @@ export function ServicePage({ page }: { page: ServicePageContent }) {
           </div>
         </section>
 
+        {page.path === "/services/outdoor-kitchens" && kitchenCollectionEnabled() && <section className="mx-auto max-w-7xl px-6 pb-12 md:px-10">
+          <Link href="/outdoor-kitchens" className="underline underline-offset-4">Explore the Outdoor Haus Kitchen Collection</Link>
+        </section>}
         <section aria-labelledby="related-heading" className="border-t border-charcoal/10">
           <div className="mx-auto max-w-7xl px-6 py-16 md:px-10 md:py-24">
             <h2

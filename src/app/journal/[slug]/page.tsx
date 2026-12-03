@@ -1,3 +1,4 @@
+import { kitchenCollectionEnabled } from "@/config/kitchen-collection";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, permanentRedirect } from "next/navigation";
@@ -92,6 +93,7 @@ async function ArticlePageContent({ params }: PageProps<"/journal/[slug]">) {
           <div className="mt-5 flex flex-wrap gap-3">
             <a className="border px-4 py-2" href="#journal-enquiry">Request a Consultation</a>
             {whatsapp && <a className="border px-4 py-2" href={whatsapp} target="_blank" rel="noopener noreferrer">Ask about {topic} on WhatsApp</a>}
+            {article.service === "outdoor-kitchens" && kitchenCollectionEnabled() && <Link className="border px-4 py-2" href="/outdoor-kitchens">Kitchen Collection</Link>}
             {article.service && <Link className="border px-4 py-2" href={`/services/${article.service}`}>{services[article.service]}</Link>}
           </div>
         </div>

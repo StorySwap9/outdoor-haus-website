@@ -30,24 +30,29 @@ function display(value: string) {
   return value.trim().length > 0 ? value : "Not specified";
 }
 
-export function renderEnquiryEmail(enquiry: Enquiry) {
-  const htmlRows = rows
-    .map(([label, key]) => {
-      const safe = escapeHtml(display(enquiry[key])).replaceAll("\n", "<br />");
+type EnquiryEmailDetails = { title: string; rows: readonly (readonly [string, string])[] };
+
+export function renderEnquiryEmail(enquiry: Enquiry, details?: EnquiryEmailDetails) {
+  const title = details?.title ?? "Consultation enquiry";
+  const entries = [...rows.filter(([, key]) => !details || !["service", "budget", "timeline"].includes(key))
+    .map(([label, key]) => [label, enquiry[key]] as const), ...(details?.rows ?? [])];
+  const htmlRows = entries
+    .map(([label, value]) => {
+      const safe = escapeHtml(display(value)).replaceAll("\n", "<br />");
       return `<tr><th align="left" style="padding:12px 16px 12px 0;font-family:Georgia,serif;font-size:16px;font-weight:500;color:#3A3A3A;vertical-align:top;white-space:nowrap;">${escapeHtml(label)}</th><td style="padding:12px 0;font-family:Arial,sans-serif;font-size:15px;line-height:1.5;color:#3A3A3A;">${safe}</td></tr>`;
     })
     .join("");
 
-  const html = `<!DOCTYPE html><html lang="en"><body style="margin:0;background:#EFE7DB;color:#3A3A3A;"><div style="max-width:640px;margin:0 auto;padding:32px 24px;"><p style="margin:0 0 8px;font-family:Arial,sans-serif;font-size:12px;letter-spacing:0.18em;text-transform:uppercase;color:#6F7B63;">Outdoor Haus</p><h1 style="margin:0 0 24px;font-family:Georgia,serif;font-size:32px;font-weight:500;color:#3A3A3A;">Consultation enquiry</h1><table role="presentation" style="width:100%;border-collapse:collapse;">${htmlRows}</table></div></body></html>`;
+  const html = `<!DOCTYPE html><html lang="en"><body style="margin:0;background:#EFE7DB;color:#3A3A3A;"><div style="max-width:640px;margin:0 auto;padding:32px 24px;"><p style="margin:0 0 8px;font-family:Arial,sans-serif;font-size:12px;letter-spacing:0.18em;text-transform:uppercase;color:#6F7B63;">Outdoor Haus</p><h1 style="margin:0 0 24px;font-family:Georgia,serif;font-size:32px;font-weight:500;color:#3A3A3A;">${escapeHtml(title)}</h1><table role="presentation" style="width:100%;border-collapse:collapse;">${htmlRows}</table></div></body></html>`;
 
   const text = [
-    "Outdoor Haus consultation enquiry",
+    details ? `Outdoor Haus · ${title}` : "Outdoor Haus consultation enquiry",
     "",
-    ...rows.map(([label, key]) => `${label}: ${display(enquiry[key])}`),
+    ...entries.map(([label, value]) => `${label}: ${display(value)}`),
   ].join("\n");
 
   return {
-    subject: `Consultation enquiry from ${singleLine(enquiry.name)}`.slice(0, 140),
+    subject: `${title} from ${singleLine(enquiry.name)}`.slice(0, 140),
     html,
     text,
   };
@@ -80,9 +85,10 @@ export async function sendEnquiryEmail(
   enquiry: Enquiry,
   config: EnquiryMailConfig,
   client?: EnquiryMailClient,
+  details?: EnquiryEmailDetails,
 ) {
   const resend = client ?? new Resend(config.apiKey);
-  const message = renderEnquiryEmail(enquiry);
+  const message = renderEnquiryEmail(enquiry, details);
   const { data, error } = await resend.emails.send({
     from: config.from,
     to: config.to,
