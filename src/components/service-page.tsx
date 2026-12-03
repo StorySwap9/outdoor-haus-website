@@ -1,5 +1,8 @@
 import Link from "next/link";
+import { connection } from "next/server";
+import { Suspense } from "react";
 import { ConsultationCta } from "@/components/consultation-cta";
+import { JournalCard } from "@/components/journal";
 import { PlaceholderImage } from "@/components/placeholder-image";
 import { Reveal } from "@/components/reveal";
 import { SiteFooter } from "@/components/site-footer";
@@ -7,6 +10,7 @@ import { SiteHeader } from "@/components/site-header";
 import { site } from "@/config/site";
 import { processSteps } from "@/content/home";
 import { servicePages, type ServicePageContent, type TextPart } from "@/content/services";
+import { publicJournal } from "@/lib/journal/store";
 import { resolvePublicImage } from "@/lib/public-image";
 
 export function ServicePage({ page }: { page: ServicePageContent }) {
@@ -236,11 +240,35 @@ export function ServicePage({ page }: { page: ServicePageContent }) {
           </div>
         </section>
 
+        <Suspense fallback={null}>
+          <ServiceJournalLinks path={page.path} />
+        </Suspense>
         <ConsultationCta prominent {...page.consultationCta} />
       </main>
       <SiteFooter />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }} />
     </>
+  );
+}
+
+async function ServiceJournalLinks({ path }: { path: string }) {
+  await connection();
+  const service = path.split("/").at(-1);
+  const journal = await publicJournal().catch(() => null);
+  if (!journal) return null;
+  const articles = journal.articles.filter((article) => article.service === service)
+    .toSorted((a, b) => (b.publicationDate ?? "").localeCompare(a.publicationDate ?? ""))
+    .slice(0, 3);
+  if (articles.length === 0) return null;
+  return (
+    <section aria-labelledby="service-journal-heading" className="border-t border-charcoal/10">
+      <div className="mx-auto max-w-7xl px-6 py-16 md:px-10">
+        <h2 id="service-journal-heading" className="mb-8 font-serif text-4xl">Guides for planning your project</h2>
+        <div className="grid gap-8 sm:grid-cols-2 lg:grid-cols-3">
+          {articles.map((article) => <JournalCard key={article.id} article={article} />)}
+        </div>
+      </div>
+    </section>
   );
 }
 

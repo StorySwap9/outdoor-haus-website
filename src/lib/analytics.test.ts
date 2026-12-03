@@ -551,3 +551,24 @@ describe("consent withdrawal", () => {
     expect(shouldReloadAfterDecline("denied", "granted")).toBe(false);
   });
 });
+
+it("attributes the existing page view and lead events to a journal article once", () => {
+  const gtag = vi.fn();
+  const pathname = "/journal/planning-shade";
+  vi.stubGlobal("window", {
+    localStorage: { getItem: () => "granted" },
+    location: { origin: "https://outdoorhaus.ae", pathname },
+    document: { querySelector: () => ({ dataset: { journalSlug: "planning-shade", journalCategory: "Technical Guides" } }) },
+    gtag,
+  });
+
+  expect(trackPageView(pathname)).toBe(true);
+  expect(trackPageView(pathname)).toBe(false);
+  expect(trackGenerateLead()).toBe(true);
+  expect(trackGenerateLead()).toBe(false);
+  expect(gtag.mock.calls.map(([command, event, params]) => [command, event, params.article_slug, params.article_category]))
+    .toEqual([
+      ["event", "page_view", "planning-shade", "Technical Guides"],
+      ["event", "generate_lead", "planning-shade", "Technical Guides"],
+    ]);
+});

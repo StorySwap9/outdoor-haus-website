@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import { navigation, site } from "@/config/site";
 
 function isCurrent(pathname: string, item: (typeof navigation)[number], active: string) {
+  if (item.href === "/journal") return pathname === item.href || pathname.startsWith("/journal/");
   if (item.href.startsWith("/services/") || item.href === "/contact") return pathname === item.href;
   if (pathname === "/") return active === item.id;
   return false;

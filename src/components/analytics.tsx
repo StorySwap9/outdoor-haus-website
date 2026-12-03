@@ -206,7 +206,7 @@ export function Analytics({ measurementId }: { measurementId?: string }) {
     if (nextUrl) window.history.replaceState(window.history.state, "", nextUrl);
   }, [consent, configReady, libraryReady, pathname]);
 
-  if (!id) return null;
+  if (!id || pathname.startsWith("/admin/")) return null;
 
   function choose(value: AnalyticsConsent) {
     const reload = shouldReloadAfterDecline(consent, value);

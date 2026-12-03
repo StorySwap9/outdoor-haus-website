@@ -100,7 +100,7 @@ export function EnquiryForm() {
       if (response.ok && body.ok) {
         form.reset();
         setStatus({ state: "success" });
-        trackGenerateLead();
+        if (!payload.oh_hp) trackGenerateLead();
         return;
       }
 
