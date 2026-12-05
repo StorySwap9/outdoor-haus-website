@@ -159,7 +159,7 @@ export function KitchenConfigurator({ initial, startAtQuote, photographs, applia
   return <>
     <div className="grid min-w-0 items-start gap-7 lg:grid-cols-[minmax(0,65fr)_minmax(0,35fr)] xl:gap-12">
       <div className="min-w-0 lg:sticky lg:top-24 lg:flex lg:flex-col">
-        <KitchenGallery selection={config} photographs={photographs} allowZoom />
+        <KitchenGallery selection={config} photographs={photographs} allowZoom switchCabinetFinish />
         <div className="fixed inset-x-0 bottom-0 z-30 flex items-center justify-between gap-3 border-t border-charcoal/15 bg-sand px-5 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] lg:static lg:order-first lg:mb-4 lg:border-y lg:bg-transparent lg:px-0 lg:py-3">
           <div className="min-w-0"><p className="truncate font-serif text-2xl leading-none">{model?.name}</p>
             <p className="mt-1 text-xs">{model ? nominalDimensionCopy(model).primary : ""}</p></div>

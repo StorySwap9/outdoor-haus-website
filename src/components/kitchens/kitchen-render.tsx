@@ -1,7 +1,11 @@
 import Image from "next/image";
 
+export function hasEmbeddedKitchenTitle(src: string) {
+  return src === "/kitchens/cabinet-finishes/OH-K02-signature-olive.webp";
+}
+
 export function KitchenRender({ src, alt, sizes }: { src: string; alt: string; sizes: string }) {
-  const hasEmbeddedTitle = src === "/kitchens/signature/signature-olive/limestone/standard/standard/perspective.webp";
+  const hasEmbeddedTitle = hasEmbeddedKitchenTitle(src);
   // The title sits entirely on the wall above the kitchen. Frame the image
   // from the bottom to keep the full cabinetry and original proportions.
   return (

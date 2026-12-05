@@ -2,6 +2,7 @@
 
 import { useId, useRef, useState } from "react";
 import { KitchenDrawing } from "@/components/kitchens/kitchen-drawing";
+import { CabinetPerspective } from "@/components/kitchens/cabinet-perspective";
 import { KitchenRender } from "@/components/kitchens/kitchen-render";
 import { kitchenViews, resolveKitchenVisual, type KitchenPhotograph, type KitchenSelection, type KitchenView } from "@/lib/kitchen-visual";
 
@@ -15,10 +16,12 @@ export function KitchenGallery({
   selection,
   photographs,
   allowZoom = false,
+  switchCabinetFinish = false,
 }: {
   selection: KitchenSelection;
   photographs: readonly KitchenPhotograph[];
   allowZoom?: boolean;
+  switchCabinetFinish?: boolean;
 }) {
   const [view, setView] = useState<KitchenView>("perspective");
   const id = useId();
@@ -80,7 +83,9 @@ export function KitchenGallery({
         })}
       </div>
       <div id={`${id}-panel`} role="tabpanel" aria-labelledby={`${id}-${view}`} tabIndex={0}>
-        {artwork}
+        {switchCabinetFinish && view === "perspective" && visual.kind === "photograph" ? (
+          <CabinetPerspective key={`${selection.model}/${selection.orientation}`} selection={selection} photographs={photographs} visual={visual} />
+        ) : artwork}
       </div>
       {allowZoom && <>
         <button type="button" className="mt-2 min-h-11 text-sm underline underline-offset-4" onClick={() => dialog.current?.showModal()}>

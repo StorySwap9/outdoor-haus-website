@@ -18,6 +18,36 @@ const extensionType = {
   webp: true,
 } as const;
 
+const cabinetPerspectives = {
+  essential: {
+    "signature-olive": "OH-K01-essential-olive.webp",
+    "desert-sand": "OH-K01-essential-sand.webp",
+    charcoal: "OH-K01-essential-charcoal.webp",
+  },
+  signature: {
+    "signature-olive": "OH-K02-signature-olive.webp",
+    "desert-sand": "OH-K02-signature-sand.webp",
+    charcoal: "OH-K02-signature-charcoal.webp",
+  },
+  entertainer: {
+    "signature-olive": "OH-K03-entertainer-olive.webp",
+    "desert-sand": "OH-K03-entertainer-sand.webp",
+    charcoal: "OH-K03-entertainer-charcoal.webp",
+  },
+} satisfies Record<KitchenPhotograph["model"], Record<KitchenPhotograph["cabinet"], string>>;
+
+function listCabinetPerspectives(publicRoot: string): KitchenPhotograph[] {
+  return kitchenModelIds.flatMap((model) => cabinetFinishes.flatMap(({ id: cabinet }) => {
+    const filename = cabinetPerspectives[model][cabinet];
+    if (!fs.existsSync(/*turbopackIgnore: true*/ path.join(publicRoot, "cabinet-finishes", filename))) return [];
+    return [{
+      model, cabinet,
+      countertop: "limestone", equipment: "standard", orientation: "standard", view: "perspective",
+      src: `/kitchens/cabinet-finishes/${filename}`,
+    }];
+  }));
+}
+
 /**
  * Approved photographs live at:
  * public/kitchens/{model}/{cabinet}/{countertop}/{equipment}/{orientation}/{view}.jpg
@@ -25,7 +55,7 @@ const extensionType = {
  */
 export function listKitchenPhotographs(publicRoot = path.join(process.cwd(), "public", "kitchens")): KitchenPhotograph[] {
   if (!fs.existsSync(/*turbopackIgnore: true*/ publicRoot)) return [];
-  const photographs: KitchenPhotograph[] = [];
+  const photographs: KitchenPhotograph[] = listCabinetPerspectives(publicRoot);
 
   const walk = (directory: string) => {
     for (const entry of fs.readdirSync(/*turbopackIgnore: true*/ directory, { withFileTypes: true })) {

@@ -42,6 +42,26 @@ describe("kitchen image manifest", () => {
     }
   });
 
+  it("prefers the selected cabinet finish in perspective and labels only the other differences", () => {
+    const sand: KitchenPhotograph = {
+      ...selection, cabinet: "desert-sand", countertop: "limestone", equipment: "standard", view: "perspective",
+      orientation: "standard", src: "/kitchens/cabinet-finishes/OH-K01-essential-sand.webp",
+    };
+    const olive: KitchenPhotograph = {
+      ...sand, cabinet: "signature-olive", equipment: "reserve", countertop: "dark-stone",
+      src: "/kitchens/essential/signature-olive/dark-stone/reserve/standard/perspective.webp",
+    };
+    const requested = { ...sand, equipment: "reserve", countertop: "dark-stone" } as const;
+    const visual = resolveKitchenVisual(requested, "perspective", [olive, sand]);
+    expect(visual).toMatchObject({ kind: "photograph", src: sand.src, exact: false });
+    expect(visual.notice).toContain("Limestone Effect");
+    expect(visual.notice).toContain("Napoleon 500 Series");
+    expect(visual.notice).not.toContain("cabinet finish");
+
+    const fallback = resolveKitchenVisual(requested, "perspective", [olive]);
+    expect(fallback.notice).toContain("Signature Olive cabinet finish");
+  });
+
   it("marks a complete match as the approved photograph", () => {
     const exact: KitchenPhotograph = {
       ...selection,

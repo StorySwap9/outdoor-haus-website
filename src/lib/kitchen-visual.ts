@@ -61,7 +61,7 @@ export function resolveKitchenVisual(
     .map((photo) => ({
       photo,
       score:
-        Number(photo.cabinet === selection.cabinet) +
+        Number(photo.cabinet === selection.cabinet) * (view === "perspective" ? 3 : 1) +
         Number(photo.countertop === selection.countertop) +
         Number(photo.equipment === selection.equipment),
     }))
