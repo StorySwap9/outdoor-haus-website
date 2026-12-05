@@ -2,7 +2,6 @@
 
 import Image from "next/image";
 import { useState } from "react";
-import { hasEmbeddedKitchenTitle } from "@/components/kitchens/kitchen-render";
 import { cabinetFinishes } from "@/content/kitchens";
 import { resolveKitchenVisual, type KitchenPhotograph, type KitchenSelection, type KitchenVisual } from "@/lib/kitchen-visual";
 
@@ -36,7 +35,7 @@ export function CabinetPerspective({ selection, photographs, visual }: {
 
   return (
     <figure className="min-w-0">
-      <div className={`relative isolate overflow-hidden bg-sand ${selection.model === "signature" ? "aspect-[2.16/1]" : "aspect-[2/1]"}`}>
+      <div className={`relative isolate overflow-hidden bg-sand ${selection.model === "signature" ? "aspect-video" : "aspect-[2/1]"}`}>
         {[...candidates.values()].map((reference) => {
           const isFront = reference.src === frame.front.src;
           const isBehind = reference.src === frame.behind?.src;
@@ -52,7 +51,7 @@ export function CabinetPerspective({ selection, photographs, visual }: {
               fetchPriority={isFront ? "high" : "low"}
               onLoad={() => setReady((current) => current[reference.src] ? current : { ...current, [reference.src]: true })}
               onError={() => setFailed(reference.src)}
-              className={hasEmbeddedKitchenTitle(reference.src) ? "object-cover object-bottom" : "object-contain"} />
+              className="object-contain" />
           </div>;
         })}
       </div>
