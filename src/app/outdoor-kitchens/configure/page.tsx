@@ -5,9 +5,11 @@ import { Breadcrumbs } from "@/components/kitchens/breadcrumbs";
 import { KitchenConfigurator } from "@/components/kitchens/kitchen-configurator";
 import { KitchenShell } from "@/components/kitchens/kitchen-shell";
 import { site } from "@/config/site";
-import { dimensionNote, kitchenModelIds, type KitchenModelId } from "@/content/kitchens";
+import { cabinetFinishes, countertopFinishes, dimensionNote, finishById, kitchenModelIds, type KitchenModelId } from "@/content/kitchens";
 import { isKitchenCollectionEnabled } from "@/lib/kitchen-flag";
 import { listKitchenPhotographs } from "@/lib/kitchen-images";
+
+type KitchenQuery = { model?: string; step?: string; cabinet?: string; countertop?: string };
 
 const path = "/outdoor-kitchens/configure";
 const title = "Configure Your Outdoor Kitchen";
@@ -32,7 +34,7 @@ export const metadata: Metadata = {
 export default function ConfigureKitchenPage({
   searchParams,
 }: {
-  searchParams: Promise<{ model?: string; step?: string }>;
+  searchParams: Promise<KitchenQuery>;
 }) {
   return (
     <Suspense
@@ -46,11 +48,14 @@ export default function ConfigureKitchenPage({
 async function ConfigureKitchen({
   searchParams,
 }: {
-  searchParams: Promise<{ model?: string; step?: string }>;
+  searchParams: Promise<KitchenQuery>;
 }) {
   if (!isKitchenCollectionEnabled()) notFound();
   const query = await searchParams;
   const initialModel = kitchenModelIds.includes(query.model as KitchenModelId) ? (query.model as KitchenModelId) : null;
+  const initialCabinet = finishById(cabinetFinishes, typeof query.cabinet === "string" ? query.cabinet : "")?.id;
+  const initialCountertop = finishById(countertopFinishes, typeof query.countertop === "string" ? query.countertop : "")?.id;
+  const startAtQuote = query.step === "quote";
   const photographs = listKitchenPhotographs();
   const crumb = {
     "@context": "https://schema.org",
@@ -79,8 +84,11 @@ async function ConfigureKitchen({
         <p className="mt-5 max-w-2xl text-base leading-relaxed text-charcoal md:text-lg">{dimensionNote}</p>
         <div className="mt-12">
           <KitchenConfigurator
+            key={JSON.stringify([initialModel, initialCabinet, initialCountertop, startAtQuote])}
             initialModel={initialModel}
-            startAtQuote={query.step === "quote"}
+            initialCabinet={initialCabinet}
+            initialCountertop={initialCountertop}
+            startAtQuote={startAtQuote}
             photographs={photographs}
           />
         </div>

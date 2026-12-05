@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { site } from "@/config/site";
@@ -19,7 +19,7 @@ function visibleItems(root: HTMLElement) {
   );
 }
 
-export function SiteHeader({ showKitchenCollection = false }: { showKitchenCollection?: boolean }) {
+export function SiteHeader({ showKitchenCollection = false, mobileAction }: { showKitchenCollection?: boolean; mobileAction?: ReactNode }) {
   const pathname = usePathname();
   const items = useMemo(() => siteNavigation(showKitchenCollection), [showKitchenCollection]);
   const desktopNav = showKitchenCollection ? "hidden lg:block" : "hidden md:block";
@@ -147,28 +147,31 @@ export function SiteHeader({ showKitchenCollection = false }: { showKitchenColle
           </ul>
         </nav>
 
-        <button
-          ref={menuButtonRef}
-          type="button"
-          className={`inline-flex h-11 w-11 items-center justify-center ${mobileNav}`}
-          aria-expanded={open}
-          aria-controls={menuId}
-          onClick={() => setOpen((value) => !value)}
-        >
-          <span className="sr-only">{open ? "Close menu" : "Open menu"}</span>
-          <span className="relative block h-3 w-6" aria-hidden="true">
-            <span
-              className={`absolute left-0 h-px w-6 bg-charcoal transition-transform duration-300 motion-reduce:transition-none ${
-                open ? "top-1.5 rotate-45" : "top-0"
-              }`}
-            />
-            <span
-              className={`absolute left-0 h-px w-6 bg-charcoal transition-transform duration-300 motion-reduce:transition-none ${
-                open ? "top-1.5 -rotate-45" : "top-3"
-              }`}
-            />
-          </span>
-        </button>
+        <div className={`flex items-center gap-2 ${mobileNav}`}>
+          {mobileAction}
+          <button
+            ref={menuButtonRef}
+            type="button"
+            className="inline-flex h-11 w-11 items-center justify-center"
+            aria-expanded={open}
+            aria-controls={menuId}
+            onClick={() => setOpen((value) => !value)}
+          >
+            <span className="sr-only">{open ? "Close menu" : "Open menu"}</span>
+            <span className="relative block h-3 w-6" aria-hidden="true">
+              <span
+                className={`absolute left-0 h-px w-6 bg-charcoal transition-transform duration-300 motion-reduce:transition-none ${
+                  open ? "top-1.5 rotate-45" : "top-0"
+                }`}
+              />
+              <span
+                className={`absolute left-0 h-px w-6 bg-charcoal transition-transform duration-300 motion-reduce:transition-none ${
+                  open ? "top-1.5 -rotate-45" : "top-3"
+                }`}
+              />
+            </span>
+          </button>
+        </div>
       </div>
 
       <nav

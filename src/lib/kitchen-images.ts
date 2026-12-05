@@ -2,6 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import {
   barbecueEquipment,
+  type EquipmentId,
   cabinetFinishes,
   countertopFinishes,
   kitchenModelIds,
@@ -58,4 +59,12 @@ export function listKitchenPhotographs(publicRoot = path.join(process.cwd(), "pu
 
   walk(publicRoot);
   return photographs;
+}
+
+
+// Add approved manufacturer thumbnails as {equipmentId}.webp in this directory.
+export function approvedApplianceThumbnail(equipment: EquipmentId) {
+  const src = `/kitchens/appliances/${equipment}.webp`;
+  const file = path.join(process.cwd(), "public", src.slice(1));
+  return fs.existsSync(/*turbopackIgnore: true*/ file) ? src : null;
 }

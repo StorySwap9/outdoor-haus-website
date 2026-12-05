@@ -37,10 +37,14 @@ const steps = [
 
 export function KitchenConfigurator({
   initialModel,
+  initialCabinet,
+  initialCountertop,
   startAtQuote,
   photographs,
 }: {
   initialModel: KitchenModelId | null;
+  initialCabinet?: KitchenConfiguration["cabinet"];
+  initialCountertop?: KitchenConfiguration["countertop"];
   startAtQuote: boolean;
   photographs: readonly KitchenPhotograph[];
 }) {
@@ -70,10 +74,12 @@ export function KitchenConfigurator({
       override ?? {
         ...base,
         model: initialModel ?? base.model,
+        cabinet: initialCabinet ?? base.cabinet,
+        countertop: initialCountertop ?? base.countertop,
       },
-    [override, base, initialModel],
+    [override, base, initialModel, initialCabinet, initialCountertop],
   );
-  const [step, setStep] = useState(startAtQuote ? 6 : 0);
+  const [step, setStep] = useState(startAtQuote ? 6 : initialCountertop ? 2 : initialCabinet ? 1 : 0);
   const started = useRef(false);
   const sawCabinet = useRef(false);
   const sawCounter = useRef(false);

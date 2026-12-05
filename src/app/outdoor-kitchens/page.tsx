@@ -18,7 +18,7 @@ import {
   type KitchenModelId,
 } from "@/content/kitchens";
 import { isKitchenCollectionEnabled } from "@/lib/kitchen-flag";
-import { listKitchenPhotographs } from "@/lib/kitchen-images";
+import { approvedApplianceThumbnail, listKitchenPhotographs } from "@/lib/kitchen-images";
 import { resolveKitchenVisual } from "@/lib/kitchen-visual";
 
 const breadcrumbs = [
@@ -107,12 +107,12 @@ export default function KitchenCollectionPage() {
   };
 
   return (
-    <KitchenShell>
+    <KitchenShell dockMobileWhatsApp>
       <TrackKitchenView event="view_kitchen_collection" />
       <section aria-labelledby="collection-heading" className="relative bg-[#2e3029] text-[#fff6e9]">
         {hero && <div className="relative aspect-[2/1] lg:absolute lg:inset-0 lg:aspect-auto">
           <Image src={hero.src} alt={hero.alt} fill preload sizes="100vw" className="object-cover object-center" />
-          <div aria-hidden="true" className="absolute inset-0 hidden bg-linear-to-b from-black/65 via-black/20 to-transparent lg:block" />
+          <div aria-hidden="true" className="absolute inset-0 hidden bg-[linear-gradient(115deg,rgba(15,16,12,0.66)_0%,rgba(15,16,12,0.29)_46%,transparent_74%)] lg:block" />
         </div>}
         <div className={`${container} relative pb-9 pt-7 lg:min-h-[clamp(32rem,52vw,52rem)] lg:pb-16 lg:pt-[clamp(3.5rem,5vw,6rem)]`}>
           <p className={eyebrow}>Outdoor Haus Kitchen Collection</p>
@@ -129,7 +129,7 @@ export default function KitchenCollectionPage() {
       <Breadcrumbs items={breadcrumbs} />
 
       <section aria-labelledby="models-heading" className={`${container} pb-14 pt-7 lg:pb-20 lg:pt-10`}>
-        <h2 id="models-heading" tabIndex={-1} className={heading}>Three kitchens.</h2>
+        <h2 id="models-heading" tabIndex={-1} className={heading}>Find your outdoor kitchen.</h2>
         <ul className="mt-7 grid gap-9 lg:mt-9 lg:gap-9">
           {kitchenModels.map((model, index) => {
             const visual = standardRender(model.id);
@@ -144,6 +144,7 @@ export default function KitchenCollectionPage() {
                   <p className={eyebrow}>{model.code} <span aria-hidden="true">·</span> {model.configuration}</p>
                   <h3 className="mt-2 font-serif text-[clamp(2.5rem,4.4vw,4.75rem)] leading-[0.92] tracking-tight">{model.name}</h3>
                   <p className="mt-3 max-w-[20rem] text-sm leading-relaxed sm:text-base">{model.tagline}</p>
+                  <p className="mt-2 text-sm">Nominal {model.configuration === "L-shaped" ? "footprint" : "size"} · {nominalDimensionCopy(model).primary}</p>
                   <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2">
                     <Link href={modelPath} aria-label={`Discover ${model.name}`} className={primary}>Discover <span aria-hidden="true">↗</span></Link>
                     <Link href={`${configure}?model=${model.id}`} aria-label={`Personalize ${model.name}`} className={secondary}>Personalize <span aria-hidden="true">↗</span></Link>
@@ -171,6 +172,15 @@ export default function KitchenCollectionPage() {
               <th scope="row" className="py-2.5 pr-1 font-medium">{label}</th>
               {kitchenModels.map((model) => <td key={model.id} className="py-2.5 pl-2">{value(model)}</td>)}
             </tr>)}</tbody>
+            <tfoot><tr>
+              <td />
+              {kitchenModels.map((model) => <td key={model.id} className="pl-2">
+                <Link href={`${configure}?model=${model.id}`} aria-label={`Personalize ${model.name} from comparison`}
+                  className="inline-flex min-h-11 items-center font-medium underline decoration-charcoal/45 underline-offset-4 hover:decoration-charcoal">
+                  Personalize
+                </Link>
+              </td>)}
+            </tr></tfoot>
           </table>
           <p className="mt-4 max-w-2xl text-xs leading-relaxed sm:text-sm">✓ Included. Optional equipment and final dimensions are confirmed after a site review.</p>
         </div>
@@ -184,8 +194,8 @@ export default function KitchenCollectionPage() {
         </div>
         <div className="grid grid-cols-2 gap-3 sm:gap-5">
           {([
-            ["Stone & brass", "Sintered stone worktop and brushed brass mixer", "object-[8%_50%] [transform-origin:18%_51%]"],
-            ["Quiet details", "Rounded olive cabinet end and engraved Outdoor Haus monogram", "object-[100%_60%] [transform-origin:99%_69%]"],
+            ["Sintered stone & brushed brass", "Sintered stone worktop and brushed brass mixer", "object-[8%_50%] [transform-origin:18%_51%]"],
+            ["Rounded cabinetry & engraved monogram", "Rounded olive cabinet end and engraved Outdoor Haus monogram", "object-[100%_60%] [transform-origin:99%_69%]"],
           ] as const).map(([title, alt, framing]) => <figure key={title}>
             <div className="relative aspect-[4/5] overflow-hidden bg-[#e5ddcf]">
               {hero ? <Image src={hero.src} alt={alt} fill sizes="(min-width: 1024px) 42vw, 75vw"
@@ -210,26 +220,34 @@ export default function KitchenCollectionPage() {
           </div>
           <div className="mt-8 grid gap-x-8 gap-y-6 lg:grid-cols-3">
             {([
-              ["Cabinet colours", cabinetFinishes],
-              ["Countertop finishes", countertopFinishes],
-            ] as const).map(([label, finishes]) => <div key={label}>
+              ["Cabinet colours", "cabinet", cabinetFinishes],
+              ["Countertop finishes", "countertop", countertopFinishes],
+            ] as const).map(([label, parameter, finishes]) => <div key={label}>
               <h3 className="font-serif text-2xl">{label}</h3>
               <ul className="mt-3 grid grid-cols-3 gap-2">
                 {finishes.map((finish) => <li key={finish.id} className="text-xs leading-snug">
-                  <div aria-hidden="true" className="mb-2 aspect-[5/3] border border-sand/25" style={{ backgroundColor: finish.swatch }} />
-                  {finish.name}
+                  <Link href={`${configure}?${parameter}=${finish.id}`} aria-label={`Personalize with ${finish.name}`}
+                    className="group block min-h-11 focus-visible:outline-white">
+                    <div aria-hidden="true" className="mb-2 aspect-[5/3] border border-sand/25 transition-colors group-hover:border-sand motion-reduce:transition-none"
+                      style={{ backgroundColor: finish.swatch }} />
+                    <span className="underline decoration-sand/50 underline-offset-2 group-hover:decoration-sand">{finish.name}</span>
+                  </Link>
                 </li>)}
               </ul>
             </div>)}
             <div>
               <h3 className="font-serif text-2xl">Barbecue options</h3>
               <ul className="mt-3 grid grid-cols-3 gap-2">
-                {barbecueEquipment.map((item) => <li key={item.id} className="text-xs leading-snug">
-                  <div className={`mb-2 grid aspect-[5/3] place-items-center border border-sand/25 text-xs font-medium ${item.id === "reserve" ? "bg-charcoal text-sand" : "bg-[#d4d0c5] text-charcoal"}`}>
-                    {item.id === "standard" ? "500 Series" : "700 Series"}
-                  </div>
-                  {item.tier}<span className="sr-only"> · {item.name}</span>
-                </li>)}
+                {barbecueEquipment.map((item) => {
+                  const thumbnail = approvedApplianceThumbnail(item.id);
+                  return <li key={item.id} className="text-xs leading-snug">
+                    <div className={`relative mb-2 grid aspect-[5/3] place-items-center border border-sand/25 text-xs font-medium ${item.id === "reserve" ? "bg-charcoal text-sand" : "bg-[#d4d0c5] text-charcoal"}`}>
+                      {thumbnail ? <Image src={thumbnail} alt={item.name} fill sizes="(min-width: 1024px) 12vw, 33vw" className="object-contain" />
+                        : item.id === "standard" ? "500 Series" : "700 Series"}
+                    </div>
+                    {item.tier}{!thumbnail && <span className="sr-only"> · {item.name}</span>}
+                  </li>;
+                })}
               </ul>
             </div>
           </div>
@@ -249,6 +267,15 @@ export default function KitchenCollectionPage() {
               <p className="mt-2 max-w-prose text-sm leading-relaxed">{item.answer}</p>
             </details>
           ))}
+        </div>
+      </section>
+      <section aria-labelledby="closing-heading" className="border-t border-charcoal/15 bg-[#e5ddcf] py-12 text-center lg:py-16">
+        <div className={container}>
+          <h2 id="closing-heading" className={`${heading} mx-auto max-w-4xl text-balance`}>Good food. Great company. Beautifully outdoors.</h2>
+          <div className="mt-6 flex flex-wrap justify-center gap-x-6 gap-y-3">
+            <Link href={configure} className={primary}>Personalize Your Kitchen <span aria-hidden="true">↗</span></Link>
+            <Link href="/contact" className={secondary}>Request a Consultation</Link>
+          </div>
         </div>
       </section>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(itemList) }} />
