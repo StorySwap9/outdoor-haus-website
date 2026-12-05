@@ -59,7 +59,7 @@ export function KitchenGallery({
                     fill
                     sizes="(min-width: 1024px) 60vw, 100vw"
                     quality={75}
-                    className="object-cover"
+                    className="object-contain"
                   />
                 </div>
                 <figcaption className="mt-4 text-base leading-relaxed text-charcoal">{visual.notice}</figcaption>

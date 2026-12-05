@@ -1,3 +1,4 @@
+import Image from "next/image";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -17,6 +18,7 @@ import {
 } from "@/content/kitchens";
 import { isKitchenCollectionEnabled } from "@/lib/kitchen-flag";
 import { listKitchenPhotographs } from "@/lib/kitchen-images";
+import { resolveKitchenVisual } from "@/lib/kitchen-visual";
 
 const breadcrumbs = [
   { href: "/", label: "Home" },
@@ -124,8 +126,20 @@ export default function KitchenCollectionPage() {
           <ul className="mt-12 grid gap-12 lg:grid-cols-3">
             {kitchenModels.map((model) => {
               const dimensions = nominalDimensionCopy(model);
+              const visual = resolveKitchenVisual({
+                model: model.id,
+                cabinet: "signature-olive",
+                countertop: "limestone",
+                equipment: "standard",
+                orientation: "standard",
+              }, "perspective", photographs);
               return (
                 <li key={model.id} className="border-t border-charcoal/10 pt-6">
+                  {visual.kind === "photograph" && visual.exact && (
+                    <div className="relative mb-6 aspect-video bg-sand">
+                      <Image src={visual.src} alt={visual.alt} fill sizes="(min-width: 1024px) 31vw, 100vw" className="object-contain" />
+                    </div>
+                  )}
                   <p className="text-sm tracking-[0.18em] text-charcoal uppercase">{model.code}</p>
                   <h3 className="mt-3 font-serif text-3xl font-medium tracking-tight text-charcoal">
                     <Link href={`/outdoor-kitchens/${model.id}`} className="underline-offset-4 hover:underline">

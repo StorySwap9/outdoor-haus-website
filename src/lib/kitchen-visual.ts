@@ -93,12 +93,12 @@ export function resolveKitchenVisual(
       kind: "photograph",
       src: best.photo.src,
       exact: true,
-      alt: `Photograph of ${modelName} in ${cabinetName}, with a ${countertopName} countertop and ${equipmentName}, ${selection.orientation} orientation, ${viewLabel}.`,
-      notice: "Approved photograph of this model, finish, countertop, equipment, and orientation.",
+      alt: `Reference image of ${modelName} in ${cabinetName}, with a ${countertopName} countertop and ${equipmentName}, ${selection.orientation} orientation, ${viewLabel}.`,
+      notice: "Approved reference image for this model, finish, countertop, equipment, and orientation.",
     };
   }
 
-  const notice = `Illustrative photograph. It shows ${differences.join(", ")} rather than the current selection.`;
+  const notice = `Illustrative reference image. It shows ${differences.join(", ")} rather than the current selection.`;
   return {
     kind: "photograph",
     src: best.photo.src,

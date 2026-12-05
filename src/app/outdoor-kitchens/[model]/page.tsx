@@ -171,8 +171,7 @@ export default async function KitchenModelPage({ params }: PageProps) {
             </li>
           </ul>
           <p className="mt-8 max-w-2xl text-base leading-relaxed text-charcoal">
-            The plan, front elevation, and perspective above are schematics of this model in Signature Olive. A mirrored
-            layout is available in the configurator.{" "}
+            The gallery shows the standard layout in Signature Olive. A mirrored layout is available in the configurator.{" "}
             <Link href="/services/outdoor-kitchens" className="underline decoration-charcoal/40 underline-offset-4">
               Outdoor kitchen design
             </Link>{" "}
