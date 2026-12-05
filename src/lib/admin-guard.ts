@@ -1,7 +1,9 @@
 import { cookies } from "next/headers";
+import { connection } from "next/server";
 import { ADMIN_COOKIE, adminSessionIsValid, readAdminToken } from "@/lib/admin-session";
 
 export async function currentAdmin() {
+  await connection();
   const token = readAdminToken();
   if (!token) return { configured: false as const, authenticated: false as const };
   const jar = await cookies();
@@ -21,8 +23,11 @@ export function sessionFromRequest(request: Request) {
     .map((part) => part.trim())
     .find((part) => part.startsWith(`${ADMIN_COOKIE}=`));
   if (!pair) return false;
-  const value = decodeURIComponent(pair.slice(ADMIN_COOKIE.length + 1));
-  return adminSessionIsValid(value, token);
+  try {
+    return adminSessionIsValid(decodeURIComponent(pair.slice(ADMIN_COOKIE.length + 1)), token);
+  } catch {
+    return false;
+  }
 }
 
 export function sameOrigin(request: Request) {

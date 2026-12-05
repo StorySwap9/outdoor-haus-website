@@ -14,14 +14,14 @@ function isCurrent(pathname: string, item: SiteNavItem, active: string) {
 }
 
 function visibleItems(root: HTMLElement) {
-  return [...root.querySelectorAll<HTMLElement>("a, button")].filter(
+  return [...root.querySelectorAll<HTMLElement>("a, button, summary")].filter(
     (item) => item.getClientRects().length > 0,
   );
 }
 
 export function SiteHeader({ showKitchenCollection = false, mobileAction }: { showKitchenCollection?: boolean; mobileAction?: ReactNode }) {
   const pathname = usePathname();
-  const items = useMemo(() => siteNavigation(showKitchenCollection), [showKitchenCollection]);
+  const items = useMemo(() => siteNavigation(false), []);
   const desktopNav = showKitchenCollection ? "hidden lg:block" : "hidden md:block";
   const mobileNav = showKitchenCollection ? "lg:hidden" : "md:hidden";
   const [open, setOpen] = useState(false);
@@ -131,7 +131,9 @@ export function SiteHeader({ showKitchenCollection = false, mobileAction }: { sh
           <ul className={`flex items-center ${showKitchenCollection ? "gap-3 xl:gap-5" : "gap-5 xl:gap-8"}`}>
             {items.map((item) => (
               <li key={item.id}>
-                <NavLink
+                {showKitchenCollection && item.id === "nav-kitchens" ? (
+                  <KitchenNavigation pathname={pathname} />
+                ) : <NavLink
                   item={item}
                   pathname={pathname}
                   active={active}
@@ -141,7 +143,7 @@ export function SiteHeader({ showKitchenCollection = false, mobileAction }: { sh
                       ? "underline decoration-sage decoration-2"
                       : ""
                   }`}
-                />
+                />}
               </li>
             ))}
           </ul>
@@ -183,7 +185,9 @@ export function SiteHeader({ showKitchenCollection = false, mobileAction }: { sh
         <ul className="mx-auto flex max-w-7xl flex-col px-6 py-4">
           {items.map((item) => (
             <li key={item.id}>
-              <NavLink
+              {showKitchenCollection && item.id === "nav-kitchens" ? (
+                <KitchenNavigation pathname={pathname} mobile onNavigate={() => setOpen(false)} />
+              ) : <NavLink
                 item={item}
                 pathname={pathname}
                 active={active}
@@ -192,13 +196,49 @@ export function SiteHeader({ showKitchenCollection = false, mobileAction }: { sh
                   setActive(item.id);
                   setOpen(false);
                 }}
-              />
+              />}
             </li>
           ))}
         </ul>
       </nav>
     </header>
   );
+}
+
+function KitchenNavigation({ pathname, mobile = false, onNavigate }: {
+  pathname: string; mobile?: boolean; onNavigate?: () => void;
+}) {
+  const disclosure = useRef<HTMLDetailsElement>(null);
+  const summary = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const closeOutside = (event: PointerEvent) => {
+      if (event.target instanceof Node && !disclosure.current?.contains(event.target)) disclosure.current?.removeAttribute("open");
+    };
+    document.addEventListener("pointerdown", closeOutside);
+    return () => document.removeEventListener("pointerdown", closeOutside);
+  }, []);
+  const links = [
+    ["/services/outdoor-kitchens", "Custom Outdoor Kitchens"],
+    ["/outdoor-kitchens", "Signature Collection"],
+  ] as const;
+  const current = links.some(([href]) => pathname === href || pathname.startsWith(href + "/"));
+  return <details ref={disclosure} className="relative" onKeyDown={(event) => {
+    if (event.key === "Escape" && disclosure.current?.open) {
+      event.stopPropagation();
+      disclosure.current.open = false;
+      summary.current?.focus();
+    }
+  }}>
+    <summary ref={summary} className={`flex cursor-pointer list-none items-center gap-2 [&::-webkit-details-marker]:hidden ${mobile ? "min-h-12 text-lg" : "text-sm tracking-wide"} ${current ? "underline decoration-sage underline-offset-[0.45rem]" : ""}`}>
+      Kitchens <span aria-hidden="true" className="text-xs">⌄</span>
+    </summary>
+    <ul className={mobile ? "ml-4 border-l border-charcoal/20 pl-4" : "absolute left-0 top-full mt-4 min-w-56 border border-charcoal/20 bg-sand p-2 shadow-sm"}>
+      {links.map(([href, label]) => <li key={href}><Link href={href}
+        aria-current={pathname === href ? "page" : undefined}
+        className="flex min-h-11 items-center px-2 text-sm hover:underline"
+        onClick={() => { disclosure.current?.removeAttribute("open"); onNavigate?.(); }}>{label}</Link></li>)}
+    </ul>
+  </details>;
 }
 
 function NavLink({

@@ -65,8 +65,8 @@ function migrationSql() {
 }
 
 export function openKitchenDatabase(directory = dataDirectory()) {
-  fs.mkdirSync(directory, { recursive: true });
-  fs.mkdirSync(path.join(directory, "photos"), { recursive: true });
+  fs.mkdirSync(directory, { recursive: true, mode: 0o700 });
+  fs.mkdirSync(path.join(directory, "photos"), { recursive: true, mode: 0o700 });
   const database = new DatabaseSync(path.join(directory, "enquiries.sqlite"));
   database.exec("PRAGMA foreign_keys = ON");
   database.exec(
@@ -214,7 +214,7 @@ export function saveKitchenEnquiry(
       const photoId = randomUUID();
       const storedName = `${photoId}.${extensionFor[photo.contentType]}`;
       const filePath = path.join(directory, "photos", storedName);
-      fs.writeFileSync(filePath, photo.bytes);
+      fs.writeFileSync(filePath, photo.bytes, { flag: "wx", mode: 0o600 });
       written.push(filePath);
       insertPhoto.run(photoId, id, storedName, photo.contentType, photo.bytes.byteLength);
     });

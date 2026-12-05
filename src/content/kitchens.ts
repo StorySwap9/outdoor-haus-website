@@ -10,6 +10,7 @@ export const modificationIds = [
   "additionalShelves",
   "alternativeAppliances",
   "removeAppliances",
+  "additionalPreparationSpace",
   "other",
 ] as const;
 export const contactMethodIds = ["email", "phone", "whatsapp"] as const;
@@ -99,7 +100,8 @@ export const kitchenModifications = [
   { id: "additionalShelves", label: "Additional shelves" },
   { id: "alternativeAppliances", label: "Alternative appliances" },
   { id: "removeAppliances", label: "Removal of selected appliances" },
-  { id: "other", label: "Other modifications" },
+  { id: "additionalPreparationSpace", label: "Additional preparation space" },
+  { id: "other", label: "Other requirements" },
 ] as const;
 
 export const preferredContactMethods = [

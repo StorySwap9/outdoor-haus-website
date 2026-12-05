@@ -1,6 +1,8 @@
 import type { Metadata, Viewport } from "next";
+import { Suspense } from "react";
 import { Analytics } from "@/components/analytics";
-import { WhatsAppButton } from "@/components/whatsapp-button";
+import { FloatingWhatsAppButton } from "@/components/floating-whatsapp-button";
+import { isKitchenCollectionEnabled } from "@/lib/kitchen-flag";
 import { contact, getInstagramUrl, getWhatsAppHref, site } from "@/config/site";
 import { services } from "@/content/home";
 import { cormorant, geistSans } from "./fonts";
@@ -114,7 +116,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           Skip to content
         </a>
         {children}
-        <WhatsAppButton />
+        <Suspense fallback={null}><FloatingWhatsAppButton collectionEnabled={isKitchenCollectionEnabled()} /></Suspense>
         <Analytics measurementId={process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID} />
         <script
           type="application/ld+json"

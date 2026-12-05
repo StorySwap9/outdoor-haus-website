@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useState } from "react";
+import { useId, useRef, useState } from "react";
 import { KitchenDrawing } from "@/components/kitchens/kitchen-drawing";
 import { KitchenRender } from "@/components/kitchens/kitchen-render";
 import { kitchenViews, resolveKitchenVisual, type KitchenPhotograph, type KitchenSelection, type KitchenView } from "@/lib/kitchen-visual";
@@ -14,13 +14,24 @@ const viewLabel: Record<KitchenView, string> = {
 export function KitchenGallery({
   selection,
   photographs,
+  allowZoom = false,
 }: {
   selection: KitchenSelection;
   photographs: readonly KitchenPhotograph[];
+  allowZoom?: boolean;
 }) {
   const [view, setView] = useState<KitchenView>("perspective");
   const id = useId();
+  const dialog = useRef<HTMLDialogElement>(null);
+  const [zoomed, setZoomed] = useState(false);
   const visual = resolveKitchenVisual(selection, view, photographs);
+
+  const artwork = visual.kind === "photograph" ? (
+    <figure className="min-w-0">
+      <KitchenRender src={visual.src} alt={visual.alt} sizes="(min-width: 1024px) 65vw, 100vw" />
+      <figcaption className="mt-2 text-sm leading-relaxed text-charcoal">{visual.notice}</figcaption>
+    </figure>
+  ) : <KitchenDrawing selection={selection} view={view} notice={visual.notice} />;
 
   return (
     <div>
@@ -69,13 +80,23 @@ export function KitchenGallery({
         })}
       </div>
       <div id={`${id}-panel`} role="tabpanel" aria-labelledby={`${id}-${view}`} tabIndex={0}>
-        {visual.kind === "photograph" ? (
-          <figure className="min-w-0">
-            <KitchenRender src={visual.src} alt={visual.alt} sizes="(min-width: 1024px) 65vw, 100vw" />
-            <figcaption className="mt-4 text-base leading-relaxed text-charcoal">{visual.notice}</figcaption>
-          </figure>
-        ) : <KitchenDrawing selection={selection} view={view} notice={visual.notice} />}
+        {artwork}
       </div>
+      {allowZoom && <>
+        <button type="button" className="mt-2 min-h-11 text-sm underline underline-offset-4" onClick={() => dialog.current?.showModal()}>
+          View fullscreen
+        </button>
+        <dialog ref={dialog} aria-label="Fullscreen kitchen preview" onClose={() => setZoomed(false)}
+          className="fixed inset-0 m-0 h-dvh max-h-none w-screen max-w-none overflow-auto bg-sand p-4 text-charcoal backdrop:bg-black/70 md:p-6">
+          <div className="sticky top-0 z-10 mb-4 flex flex-wrap justify-end gap-4 bg-sand py-1">
+            <button type="button" aria-pressed={zoomed} className="min-h-11 underline underline-offset-4" onClick={() => setZoomed(!zoomed)}>
+              {zoomed ? "Zoom out" : "Zoom in"}
+            </button>
+            <form method="dialog"><button className="min-h-11 border px-4">Close preview</button></form>
+          </div>
+          <div className={zoomed ? "min-w-[150%]" : "mx-auto max-w-7xl"}>{artwork}</div>
+        </dialog>
+      </>}
     </div>
   );
 }

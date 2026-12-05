@@ -47,9 +47,3 @@ body {
   background: #6f7b63;
   color: #efe7db;
 }
-
-@media (width < 64rem) {
-  body:has([data-whatsapp-dock]) [data-whatsapp-floating] {
-    display: none;
-  }
-}

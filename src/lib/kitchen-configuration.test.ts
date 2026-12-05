@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { kitchenWhatsAppHref, parseKitchenConfiguration, summarizeKitchen } from "@/lib/kitchen-configuration";
+import { kitchenSharePath, kitchenWhatsAppHref, parseKitchenConfiguration, readKitchenLink, summarizeKitchen } from "@/lib/kitchen-configuration";
 
 const configuration = {
   model: "signature" as const,
@@ -26,6 +26,18 @@ describe("kitchen configuration", () => {
     expect(href).toContain("wa.me/971585758644");
     expect(decodeURIComponent(href.replaceAll("+", " "))).toContain("The Signature");
     expect(href).not.toMatch(/amina@|%40/);
+  });
+
+  it("shares only catalog selections and ignores invalid and private query fields", () => {
+    const url = new URL(kitchenSharePath(configuration), "https://outdoorhaus.ae");
+    const parsed = readKitchenLink(Object.fromEntries(url.searchParams));
+    expect(parsed).toEqual({
+      model: configuration.model, cabinet: configuration.cabinet, countertop: configuration.countertop,
+      equipment: configuration.equipment, orientation: configuration.orientation, modifications: configuration.modifications,
+    });
+    expect(url.href).not.toContain("kamado");
+    expect(readKitchenLink({ model: "invalid", requirements: "private", cabinet: ["charcoal"], modifications: "unknown" })).toEqual({});
+    expect(readKitchenLink({ modifications: "" })).toEqual({ modifications: [] });
   });
 
   it("rejects a stored configuration that is not in the catalog", () => {

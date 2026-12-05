@@ -5,11 +5,13 @@ import { Breadcrumbs } from "@/components/kitchens/breadcrumbs";
 import { KitchenConfigurator } from "@/components/kitchens/kitchen-configurator";
 import { KitchenShell } from "@/components/kitchens/kitchen-shell";
 import { site } from "@/config/site";
-import { cabinetFinishes, countertopFinishes, dimensionNote, finishById, kitchenModelIds, type KitchenModelId } from "@/content/kitchens";
+import { barbecueEquipment, countertopFinishes } from "@/content/kitchens";
 import { isKitchenCollectionEnabled } from "@/lib/kitchen-flag";
-import { listKitchenPhotographs } from "@/lib/kitchen-images";
+import { approvedApplianceThumbnail, approvedCountertopTexture, listKitchenPhotographs } from "@/lib/kitchen-images";
 
-type KitchenQuery = { model?: string; step?: string; cabinet?: string; countertop?: string };
+import { readKitchenLink } from "@/lib/kitchen-configuration";
+
+type KitchenQuery = Record<string, string | string[] | undefined>;
 
 const path = "/outdoor-kitchens/configure";
 const title = "Configure Your Outdoor Kitchen";
@@ -52,11 +54,11 @@ async function ConfigureKitchen({
 }) {
   if (!isKitchenCollectionEnabled()) notFound();
   const query = await searchParams;
-  const initialModel = kitchenModelIds.includes(query.model as KitchenModelId) ? (query.model as KitchenModelId) : null;
-  const initialCabinet = finishById(cabinetFinishes, typeof query.cabinet === "string" ? query.cabinet : "")?.id;
-  const initialCountertop = finishById(countertopFinishes, typeof query.countertop === "string" ? query.countertop : "")?.id;
+  const initial = readKitchenLink(query);
   const startAtQuote = query.step === "quote";
   const photographs = listKitchenPhotographs();
+  const appliances = Object.fromEntries(barbecueEquipment.map(({ id }) => [id, approvedApplianceThumbnail(id)]));
+  const textures = Object.fromEntries(countertopFinishes.map(({ id }) => [id, approvedCountertopTexture(id)]));
   const crumb = {
     "@context": "https://schema.org",
     "@type": "BreadcrumbList",
@@ -68,7 +70,7 @@ async function ConfigureKitchen({
   };
 
   return (
-    <KitchenShell>
+    <KitchenShell dockMobileWhatsApp>
       <Breadcrumbs
         items={[
           { href: "/", label: "Home" },
@@ -76,19 +78,19 @@ async function ConfigureKitchen({
           { label: "Configure" },
         ]}
       />
-      <section aria-labelledby="configure-heading" className="mx-auto max-w-7xl px-6 py-12 md:px-10 md:py-16">
+      <section aria-labelledby="configure-heading" className="mx-auto max-w-[94rem] px-5 pb-24 pt-8 md:px-10 lg:pb-14 lg:pr-24">
         <p className="text-xs tracking-[0.28em] text-charcoal uppercase">Kitchen Collection</p>
         <h1 id="configure-heading" className="mt-4 max-w-3xl font-serif text-4xl font-medium tracking-tight text-charcoal md:text-6xl">
           Configure your kitchen.
         </h1>
-        <p className="mt-5 max-w-2xl text-base leading-relaxed text-charcoal md:text-lg">{dimensionNote}</p>
-        <div className="mt-12">
+        <p className="mt-5 max-w-2xl text-base leading-relaxed text-charcoal md:text-lg">Choose the finishes and equipment that suit the way you cook.</p>
+        <div className="mt-7">
           <KitchenConfigurator
-            key={JSON.stringify([initialModel, initialCabinet, initialCountertop, startAtQuote])}
-            initialModel={initialModel}
-            initialCabinet={initialCabinet}
-            initialCountertop={initialCountertop}
+            key={JSON.stringify([initial, startAtQuote])}
+            initial={initial}
             startAtQuote={startAtQuote}
+            appliances={appliances}
+            textures={textures}
             photographs={photographs}
           />
         </div>

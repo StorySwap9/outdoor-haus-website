@@ -120,3 +120,23 @@ export function kitchenWhatsAppHref(lines: readonly SummaryLine[]) {
 export function modificationCatalog() {
   return kitchenModifications;
 }
+
+
+export function readKitchenLink(query: Record<string, string | string[] | undefined>): Partial<KitchenConfiguration> {
+  const modifications = typeof query.modifications === "string" && query.modifications ? query.modifications.split(",") : [];
+  return {
+    ...(isListed(kitchenModelIds, query.model) ? { model: query.model } : {}),
+    ...(isListed(cabinetFinishIds, query.cabinet) ? { cabinet: query.cabinet } : {}),
+    ...(isListed(countertopFinishIds, query.countertop) ? { countertop: query.countertop } : {}),
+    ...(isListed(equipmentIds, query.equipment) ? { equipment: query.equipment } : {}),
+    ...(isListed(orientationIds, query.orientation) ? { orientation: query.orientation } : {}),
+    ...(query.modifications === "" || (modifications.length > 0 && modifications.length <= modificationIds.length &&
+      modifications.every((id) => isListed(modificationIds, id))) ? { modifications: [...new Set(modifications)] as ModificationId[] } : {}),
+  };
+}
+
+export function kitchenSharePath(config: KitchenConfiguration) {
+  const { model, cabinet, countertop, equipment, orientation, modifications } = config;
+  const query = new URLSearchParams({ model, cabinet, countertop, equipment, orientation, modifications: modifications.join(",") });
+  return `/outdoor-kitchens/configure?${query}`;
+}

@@ -16,10 +16,10 @@ const inputClass =
 
 function messageFor(payload: { error?: string; detail?: string }) {
   if (payload.error === "not_configured" && payload.detail === "rate_limit") {
-    return "This form cannot send your quotation request yet. Rate limiting has not been configured.";
+    return "Quotation requests are temporarily unavailable. Please try again shortly.";
   }
   if (payload.error === "not_configured") {
-    return "This form cannot send your quotation request yet. Email delivery has not been configured.";
+    return "Quotation requests are temporarily unavailable. Please try again shortly.";
   }
   if (payload.error === "rate_limited") {
     return "Too many enquiries were sent from this network. Please wait and try again.";
@@ -35,12 +35,13 @@ export function KitchenQuoteForm({ configuration }: { configuration: KitchenConf
   const [pending, setPending] = useState(false);
   const [reference, setReference] = useState<string | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
+  const submitting = useRef(false);
   const successRef = useRef<HTMLParagraphElement>(null);
   const whatsappHref = kitchenWhatsAppHref(summarizeKitchen(configuration));
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (pending) return;
+    if (submitting.current) return;
     const form = event.currentTarget;
     const data = new FormData(form);
     const modifications = data.getAll("modifications").filter((value): value is string => typeof value === "string");
@@ -77,6 +78,7 @@ export function KitchenQuoteForm({ configuration }: { configuration: KitchenConf
 
     setErrors({});
     setFormError(null);
+    submitting.current = true;
     setPending(true);
     const body = new FormData();
     body.set("name", parsed.data.name);
@@ -117,6 +119,7 @@ export function KitchenQuoteForm({ configuration }: { configuration: KitchenConf
     } catch {
       setFormError("We could not send your quotation request. Please try again shortly.");
     } finally {
+      submitting.current = false;
       setPending(false);
     }
   }
@@ -125,9 +128,9 @@ export function KitchenQuoteForm({ configuration }: { configuration: KitchenConf
     return (
       <div className="border border-charcoal/20 px-4 py-5">
         <p ref={successRef} tabIndex={-1} role="status" className="text-base leading-relaxed text-charcoal">
-          Thank you. Your quotation request has been sent
-          {reference ? `, reference ${reference}` : ""}. Outdoor Haus will reply using the contact method you chose.
+          Your outdoor kitchen starts here. Our team will review your configuration and contact you to discuss the next steps.
         </p>
+        {reference && <p className="mt-2 text-sm">Reference {reference}</p>}
         {whatsappHref ? (
           <a
             href={whatsappHref}
@@ -167,7 +170,7 @@ export function KitchenQuoteForm({ configuration }: { configuration: KitchenConf
         <Field id="kitchen-location" label="Villa community or location" error={errors.location}>
           <input id="kitchen-location" name="location" autoComplete="address-level2" required maxLength={120} aria-invalid={errors.location ? true : undefined} className={`${inputClass} h-12`} />
         </Field>
-        <Field id="kitchen-space" label="Available outdoor space" error={errors.space}>
+        <Field id="kitchen-space" label="Available outdoor space dimensions" error={errors.space}>
           <input id="kitchen-space" name="space" required maxLength={120} aria-invalid={errors.space ? true : undefined} className={`${inputClass} h-12`} />
         </Field>
         <Field id="kitchen-contact" label="Preferred contact method" error={errors.contactMethod}>

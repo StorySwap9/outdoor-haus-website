@@ -7,6 +7,7 @@ import {
   countertopFinishes,
   barbecueEquipment,
   finishById,
+  getKitchenModel,
 } from "@/content/kitchens";
 import { getKitchenEnquiry, type KitchenEnquiryStatus } from "@/lib/kitchen-store";
 
@@ -42,6 +43,8 @@ async function AdminEnquiryDetail({ params }: { params: Promise<{ id: string }> 
   const cabinet = finishById(cabinetFinishes, enquiry.cabinetFinish)?.name ?? enquiry.cabinetFinish;
   const countertop = finishById(countertopFinishes, enquiry.countertopFinish)?.name ?? enquiry.countertopFinish;
   const equipment = finishById(barbecueEquipment, enquiry.equipment)?.name ?? enquiry.equipment;
+  const model = getKitchenModel(enquiry.modelId);
+  const included = model?.included.filter((item) => /bbq|sink|kamado|refrigerator|pizza oven/i.test(item));
   const rows = [
     ["Category", "Outdoor Kitchen Collection"],
     ["Reference", enquiry.reference],
@@ -57,6 +60,8 @@ async function AdminEnquiryDetail({ params }: { params: Promise<{ id: string }> 
     ["Countertop finish", countertop],
     ["BBQ equipment", equipment],
     ["Orientation", enquiry.orientation === "mirrored" ? "Mirrored" : "Standard"],
+    ...(included?.length ? [["Included appliances", included.join(" · ")]] : []),
+    ...(model?.upgrades.length ? [["Optional equipment", model.upgrades.join(" · ")]] : []),
     ["Requested modifications", enquiry.modifications.length > 0 ? enquiry.modifications.join(", ") : "None requested"],
     ["Site dimensions", enquiry.space],
     ["Additional requirements", enquiry.requirements || "None stated"],

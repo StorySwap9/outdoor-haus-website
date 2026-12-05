@@ -13,10 +13,13 @@ import {
   getKitchenModel,
   kitchenModels,
   nominalDimensionCopy,
-  type KitchenModelId,
+
 } from "@/content/kitchens";
 import { isKitchenCollectionEnabled } from "@/lib/kitchen-flag";
 import { listKitchenPhotographs } from "@/lib/kitchen-images";
+import { defaultKitchenConfiguration } from "@/lib/kitchen-configuration";
+import { resolveKitchenVisual } from "@/lib/kitchen-visual";
+import { KitchenRender } from "@/components/kitchens/kitchen-render";
 
 type PageProps = { params: Promise<{ model: string }> };
 
@@ -50,6 +53,7 @@ export default async function KitchenModelPage({ params }: PageProps) {
   if (!model) notFound();
   const dimensions = nominalDimensionCopy(model);
   const photographs = listKitchenPhotographs();
+  const selection = { ...defaultKitchenConfiguration, model: model.id };
   const related = kitchenModels.filter((item) => item.id !== model.id);
   const path = `/outdoor-kitchens/${model.id}`;
   const product = {
@@ -76,128 +80,82 @@ export default async function KitchenModelPage({ params }: PageProps) {
     ],
   };
 
+  const configure = `/outdoor-kitchens/configure?model=${model.id}`;
+  const equipment = model.included.filter((item) => /bbq|sink|kamado|refrigerator|pizza oven/i.test(item));
+  const container = "mx-auto max-w-[88rem] px-5 sm:px-8 lg:px-14";
+  const mainButton = "inline-flex min-h-12 items-center justify-center bg-charcoal px-5 py-2 text-center text-sm font-medium text-sand hover:bg-[#4d5646]";
+  const lineButton = "inline-flex min-h-12 items-center border border-charcoal/45 px-5 py-2 text-center text-sm hover:border-charcoal";
+
   return (
-    <KitchenShell>
-      <TrackKitchenView event="view_kitchen_model" model={model.id as KitchenModelId} />
-      <section aria-labelledby="model-heading">
-        <div className="border-b border-charcoal/10 px-6 py-8 md:px-10">
-          <div className="mx-auto max-w-7xl">
-            <KitchenGallery
-              selection={{
-                model: model.id,
-                cabinet: "signature-olive",
-                countertop: "limestone",
-                equipment: "standard",
-                orientation: "standard",
-              }}
-              photographs={photographs}
-            />
+    <KitchenShell dockMobileWhatsApp>
+      <TrackKitchenView event="view_kitchen_model" model={model.id} />
+      <Breadcrumbs items={[{ href: "/", label: "Home" }, { href: "/outdoor-kitchens", label: "Kitchen Collection" }, { label: model.name }]} />
+      <section aria-labelledby="model-heading" className={`${container} grid gap-6 pb-12 pt-7 lg:grid-cols-[minmax(0,1.9fr)_minmax(0,1fr)] lg:items-center lg:gap-12 lg:pb-16`}>
+        <div className="min-w-0 lg:order-2">
+          <p className="text-xs uppercase tracking-[0.22em]">{model.code} · {model.configuration}</p>
+          <h1 id="model-heading" className="mt-3 font-serif text-[clamp(3.25rem,5.5vw,6.5rem)] leading-[0.88] tracking-tight">{model.name}</h1>
+          <p className="mt-4 text-lg leading-snug">{model.tagline}</p>
+          <p className="mt-4 text-sm">Nominal {model.configuration === "L-shaped" ? "footprint" : "size"} · {dimensions.primary}</p>
+          <div className="mt-5 flex flex-wrap gap-3">
+            <Link href={configure} className={mainButton}>Personalize Your Kitchen</Link>
+            <Link href={`${configure}&step=quote`} className={lineButton}>Request a Quote</Link>
           </div>
         </div>
-        <Breadcrumbs
-          items={[
-            { href: "/", label: "Home" },
-            { href: "/outdoor-kitchens", label: "Kitchen Collection" },
-            { label: model.name },
-          ]}
-        />
-        <div className="mx-auto max-w-7xl px-6 py-16 md:px-10 md:py-24">
-          <p className="text-sm tracking-[0.18em] text-charcoal uppercase">{model.code}</p>
-          <h1 id="model-heading" className="mt-4 max-w-4xl font-serif text-4xl font-medium tracking-tight text-charcoal md:text-6xl">
-            {model.name}
-          </h1>
-          <p className="mt-4 font-serif text-2xl text-charcoal">{model.tagline}</p>
-          <p className="mt-6 max-w-2xl text-base leading-relaxed text-charcoal md:text-lg">{model.description}</p>
-          <p className="mt-6 text-base text-charcoal">{dimensions.primary}</p>
-          {dimensions.details.map((detail) => (
-            <p key={detail} className="mt-2 text-base text-charcoal">
-              {detail}
-            </p>
-          ))}
-          <p className="mt-4 max-w-2xl text-base leading-relaxed text-charcoal">{dimensionNote}</p>
-          <div className="mt-10 flex flex-col gap-3 sm:flex-row">
-            <Link href={`/outdoor-kitchens/configure?model=${model.id}`} className="inline-flex h-12 items-center justify-center bg-charcoal px-6 text-sm tracking-wide text-sand">
-              Configure Your Kitchen
-            </Link>
-            <Link href={`/outdoor-kitchens/configure?model=${model.id}&step=quote`} className="inline-flex h-12 items-center justify-center border border-charcoal px-6 text-sm text-charcoal">
-              Request a Quote
-            </Link>
-          </div>
-        </div>
+        <div className="min-w-0 lg:order-1"><KitchenGallery selection={selection} photographs={photographs} allowZoom /></div>
       </section>
-
-      <section aria-labelledby="included-heading" className="border-t border-charcoal/10">
-        <div className="mx-auto grid max-w-7xl gap-12 px-6 py-16 md:grid-cols-2 md:px-10 md:py-24">
-          <div>
-            <h2 id="included-heading" className="font-serif text-4xl font-medium tracking-tight text-charcoal">
-              Included equipment
-            </h2>
-            <ul className="mt-6 space-y-3">
-              {model.included.map((item) => (
-                <li key={item} className="text-base leading-relaxed text-charcoal">
-                  {item}
-                </li>
-              ))}
-            </ul>
-            <p className="mt-6 text-base leading-relaxed text-charcoal">{equipmentNote}</p>
-          </div>
-          <div>
-            <h2 className="font-serif text-4xl font-medium tracking-tight text-charcoal">Standard features</h2>
-            <ul className="mt-6 space-y-3">
-              {constructionFeatures.map((item) => (
-                <li key={item} className="text-base leading-relaxed text-charcoal">
-                  {item}
-                </li>
-              ))}
-            </ul>
-          </div>
-        </div>
-      </section>
-
-      <section aria-labelledby="upgrades-heading" className="border-t border-charcoal/10">
-        <div className="mx-auto max-w-7xl px-6 py-16 md:px-10 md:py-24">
-          <h2 id="upgrades-heading" className="font-serif text-4xl font-medium tracking-tight text-charcoal">
-            Available upgrades
-          </h2>
-          <ul className="mt-6 max-w-2xl space-y-3">
-            {model.upgrades.map((item) => (
-              <li key={item} className="text-base leading-relaxed text-charcoal">
-                {item}
-              </li>
-            ))}
-            <li className="text-base leading-relaxed text-charcoal">
-              Cabinet finish, countertop effect, barbecue series, and mirrored orientation through the configurator.
-            </li>
+      <section aria-labelledby="equipment-heading" className="bg-[#e5ddcf] py-10 lg:py-14">
+        <div className={container}>
+          <h2 id="equipment-heading" className="font-serif text-4xl tracking-tight lg:text-5xl">Ready to cook.</h2>
+          <ul className="mt-5 grid grid-cols-2 gap-5 sm:grid-cols-3 lg:grid-cols-5">
+            {equipment.map((item) => <li key={item} className="border-t border-charcoal/20 pt-3 text-sm leading-relaxed">
+              <EquipmentIcon name={item} /><p className="mt-2">{item}</p>
+            </li>)}
           </ul>
-          <p className="mt-8 max-w-2xl text-base leading-relaxed text-charcoal">
-            The gallery shows the standard layout in Signature Olive. A mirrored layout is available in the configurator.{" "}
-            <Link href="/services/outdoor-kitchens" className="underline decoration-charcoal/40 underline-offset-4">
-              Outdoor kitchen design
-            </Link>{" "}
-            describes how a kitchen is planned with the rest of the terrace.
-          </p>
+          <p className="mt-5 max-w-2xl text-xs leading-relaxed">{equipmentNote}</p>
         </div>
       </section>
-
-      <section aria-labelledby="related-kitchens" className="border-t border-charcoal/10">
-        <div className="mx-auto max-w-7xl px-6 py-16 md:px-10 md:py-24">
-          <h2 id="related-kitchens" className="font-serif text-4xl font-medium tracking-tight text-charcoal">
-            Related kitchens
-          </h2>
-          <ul className="mt-8 grid gap-8 md:grid-cols-2">
-            {related.map((item) => (
-              <li key={item.id} className="border-t border-charcoal/10 pt-6">
-                <Link href={`/outdoor-kitchens/${item.id}`} className="font-serif text-3xl text-charcoal underline-offset-4 hover:underline">
-                  {item.name}
-                </Link>
-                <p className="mt-3 text-base leading-relaxed text-charcoal">{item.tagline}</p>
-              </li>
-            ))}
+      <section className={`${container} grid gap-8 py-10 md:grid-cols-2 lg:gap-14 lg:py-14`}>
+        <div>
+          <h2 className="font-serif text-4xl tracking-tight">Materials &amp; construction.</h2>
+          <ul className="mt-4 grid gap-y-2 text-sm leading-relaxed sm:grid-cols-2 sm:gap-x-5">
+            {constructionFeatures.map((feature) => <li key={feature}>{feature}</li>)}
           </ul>
+        </div>
+        <div>
+          <h2 className="font-serif text-4xl tracking-tight">Make it yours.</h2>
+          <p className="mt-4 text-sm leading-relaxed">Choose a cabinet finish, countertop, barbecue and orientation. Tell us about any changes when you request a quote.</p>
+          <ul className="mt-3 grid gap-2 text-sm">{model.upgrades.map((item) => <li key={item}>{item}</li>)}</ul>
+          {dimensions.details.length > 0 && <p className="mt-4 text-sm">{dimensions.details.join(" ")}</p>}
+          <p className="mt-3 text-xs leading-relaxed">{dimensionNote}</p>
+        </div>
+      </section>
+      <section aria-labelledby="related-kitchens" className="border-t border-charcoal/15 py-10 lg:py-14">
+        <div className={container}>
+          <h2 id="related-kitchens" className="font-serif text-4xl tracking-tight">Explore the collection.</h2>
+          <div className="mt-6 grid gap-6 sm:grid-cols-2">
+            {related.map((item) => {
+              const visual = resolveKitchenVisual({ ...selection, model: item.id }, "perspective", photographs);
+              return <Link key={item.id} href={`/outdoor-kitchens/${item.id}`} className="group">
+                {visual.kind === "photograph" && visual.exact && <KitchenRender src={visual.src} alt={visual.alt} sizes="(min-width: 640px) 50vw, 100vw" />}
+                <span className="mt-2 block font-serif text-3xl group-hover:underline">{item.name}</span>
+                <span className="text-sm">{item.tagline}</span>
+              </Link>;
+            })}
+          </div>
         </div>
       </section>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(product) }} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(crumb) }} />
     </KitchenShell>
   );
+}
+
+function EquipmentIcon({ name }: { name: string }) {
+  const value = name.toLowerCase();
+  const path = value.includes("sink") ? "M3 14h18l-2 5H5z M12 14V7a3 3 0 0 1 6 0v2"
+    : value.includes("refrigerator") ? "M6 3h12v18H6z M6 10h12 M9 6v2 M9 13v3"
+    : value.includes("kamado") ? "M5 15h14 M6 15c0-8 3-10 6-10s6 2 6 10v3H6z M8 18l-1 3m9-3 1 3 M11 3h2"
+    : value.includes("pizza") ? "M3 18h18v-3a9 9 0 0 0-18 0z M7 18v-3a5 5 0 0 1 10 0v3"
+    : "M4 11c0-4 3-6 8-6s8 2 8 6v5H4z M4 12h16 M7 16v3m10-3v3 M10 9h4";
+  return <svg aria-hidden="true" viewBox="0 0 24 24" className="h-7 w-7" fill="none" stroke="currentColor" strokeWidth="1.1" strokeLinecap="round" strokeLinejoin="round"><path d={path} /></svg>;
 }

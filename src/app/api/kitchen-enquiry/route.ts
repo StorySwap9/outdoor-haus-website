@@ -1,3 +1,4 @@
+import sharp from "sharp";
 import { isHoneypotSubmission } from "@/lib/enquiry-schema";
 import { readEnquiryMailConfig, type EnquiryMailConfig } from "@/lib/enquiry-mail-config";
 import { sendKitchenEnquiryEmail, type KitchenMailClient } from "@/lib/kitchen-enquiry-email";
@@ -63,9 +64,26 @@ export async function handleKitchenEnquiry(request: Request, deps: Partial<Kitch
     return json(503, { ok: false, error: "unavailable" });
   }
 
+  const limit = MAX_KITCHEN_PHOTOS * MAX_KITCHEN_PHOTO_BYTES + 64_000;
+  if (Number(request.headers.get("content-length")) > limit) return json(413, { ok: false, error: "too_large" });
+
   let form: FormData;
   try {
-    form = await request.formData();
+    const reader = request.body?.getReader();
+    if (!reader) return json(400, { ok: false, error: "invalid_body" });
+    const parts: Uint8Array<ArrayBuffer>[] = [];
+    let received = 0;
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      received += value.byteLength;
+      if (received > limit) {
+        await reader.cancel();
+        return json(413, { ok: false, error: "too_large" });
+      }
+      parts.push(new Uint8Array(value));
+    }
+    form = await new Response(new Blob(parts), { headers: { "content-type": contentType } }).formData();
   } catch {
     return json(400, { ok: false, error: "invalid_body" });
   }
@@ -124,7 +142,19 @@ export async function handleKitchenEnquiry(request: Request, deps: Partial<Kitch
         fields: { photographs: "Use JPEG, PNG, or WebP photographs." },
       });
     }
-    photos.push({ bytes, contentType });
+    try {
+      const source = sharp(bytes, { limitInputPixels: 25_000_000, failOn: "warning" });
+      const metadata = await source.metadata();
+      if ((metadata.pages ?? 1) !== 1) throw new Error("Animated image");
+      const smaller = await source.rotate().resize({
+        width: 1600, height: 1600, fit: "inside", withoutEnlargement: true,
+      }).webp({ quality: 78 }).toBuffer();
+      photos.push({ bytes: smaller, contentType: "image/webp" });
+    } catch {
+      return json(400, { ok: false, error: "validation", fields: {
+        photographs: "Choose a readable JPEG, PNG, or WebP photograph up to 25 megapixels.",
+      } });
+    }
   }
 
   const mailConfig = Object.prototype.hasOwnProperty.call(deps, "mailConfig")

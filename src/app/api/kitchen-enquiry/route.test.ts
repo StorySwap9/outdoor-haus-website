@@ -1,3 +1,4 @@
+import sharp from "sharp";
 import { describe, expect, it, vi } from "vitest";
 import { handleKitchenEnquiry } from "@/app/api/kitchen-enquiry/route";
 import type { EnquiryMailConfig } from "@/lib/enquiry-mail-config";
@@ -34,7 +35,8 @@ const fields = {
 
 describe("POST /api/kitchen-enquiry", () => {
   it("stores the quotation, emails it, and returns only the reference", async () => {
-    const png = new File([new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])], "terrace.png", {
+    const fixture = await sharp({ create: { width: 8, height: 8, channels: 3, background: "#EFE7DB" } }).png().toBuffer();
+    const png = new File([new Uint8Array(fixture)], "terrace.png", {
       type: "image/png",
     });
     const save = vi.fn((_enquiry: KitchenEnquiryInput, photos: { bytes: Uint8Array }[]) => {
@@ -56,6 +58,16 @@ describe("POST /api/kitchen-enquiry", () => {
     expect(JSON.stringify(body)).not.toContain("amina@");
     expect(JSON.stringify(body)).not.toContain(mail.apiKey);
     expect(send).toHaveBeenCalledOnce();
+  });
+
+  it("rejects a photograph that only has a valid file signature", async () => {
+    const truncated = new File([new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])], "broken.png");
+    const save = vi.fn();
+    const response = await handleKitchenEnquiry(requestFor(fields, [truncated]), {
+      flagEnabled: true, rateLimit: async () => ({ ok: true }), save,
+    });
+    expect(response.status).toBe(400);
+    expect(save).not.toHaveBeenCalled();
   });
 
   it("does not accept a quotation while the collection is unpublished", async () => {

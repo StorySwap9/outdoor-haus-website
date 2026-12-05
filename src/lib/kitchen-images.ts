@@ -3,6 +3,7 @@ import path from "node:path";
 import {
   barbecueEquipment,
   type EquipmentId,
+  type CountertopFinishId,
   cabinetFinishes,
   countertopFinishes,
   kitchenModelIds,
@@ -67,4 +68,10 @@ export function approvedApplianceThumbnail(equipment: EquipmentId) {
   const src = `/kitchens/appliances/${equipment}.webp`;
   const file = path.join(process.cwd(), "public", src.slice(1));
   return fs.existsSync(/*turbopackIgnore: true*/ file) ? src : null;
+}
+
+
+export function approvedCountertopTexture(finish: CountertopFinishId) {
+  const src = `/kitchens/materials/${finish}.webp`;
+  return fs.existsSync(/*turbopackIgnore: true*/ path.join(process.cwd(), "public", src.slice(1))) ? src : null;
 }
