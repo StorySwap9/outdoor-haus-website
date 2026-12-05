@@ -91,7 +91,6 @@ export default async function KitchenModelPage({ params }: PageProps) {
                 orientation: "standard",
               }}
               photographs={photographs}
-              mode="stack"
             />
           </div>
         </div>

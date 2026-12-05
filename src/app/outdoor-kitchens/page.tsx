@@ -3,18 +3,19 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Breadcrumbs } from "@/components/kitchens/breadcrumbs";
-import { KitchenGallery } from "@/components/kitchens/kitchen-gallery";
+import { KitchenRender } from "@/components/kitchens/kitchen-render";
 import { KitchenShell } from "@/components/kitchens/kitchen-shell";
 import { TrackKitchenView } from "@/components/kitchens/track-kitchen";
 import { site } from "@/config/site";
 import {
-  constructionFeatures,
-  customizationNote,
-  dimensionNote,
+  barbecueEquipment,
+  cabinetFinishes,
+  countertopFinishes,
   kitchenCollection,
   kitchenModels,
   nominalDimensionCopy,
   type KitchenModel,
+  type KitchenModelId,
 } from "@/content/kitchens";
 import { isKitchenCollectionEnabled } from "@/lib/kitchen-flag";
 import { listKitchenPhotographs } from "@/lib/kitchen-images";
@@ -38,9 +39,44 @@ export const metadata: Metadata = {
   },
 };
 
+const container = "mx-auto max-w-[88rem] px-5 sm:px-8 lg:px-14";
+const eyebrow = "text-[0.68rem] font-medium uppercase tracking-[0.22em]";
+const heading = "font-serif text-[clamp(2.75rem,5vw,5rem)] leading-[0.92] tracking-tight";
+const primary = "inline-flex min-h-12 items-center justify-center gap-5 bg-charcoal px-5 text-sm font-medium text-sand transition-colors hover:bg-[#4d5646] motion-reduce:transition-none";
+const secondary = "inline-flex min-h-12 items-center gap-2 px-1 text-sm font-medium underline decoration-charcoal/40 underline-offset-4 hover:decoration-charcoal";
+const configure = "/outdoor-kitchens/configure";
+
+function equipmentStatus(model: KitchenModel, role: "bbq" | "kamado" | "fridge" | "pizza" | "sink", upgrade?: string) {
+  const included = model.modules.some((module) => module.role === role || (role === "fridge" && module.base === "fridge"));
+  if (included) return <><span aria-hidden="true" className="font-semibold text-[#4d5946]">✓</span><span className="sr-only">Included</span></>;
+  if (upgrade && model.upgrades.some((item) => item.toLowerCase().includes(upgrade))) return <span className="text-charcoal">Optional</span>;
+  return <><span aria-hidden="true">—</span><span className="sr-only">Unavailable as standard or as a listed option</span></>;
+}
+
+const comparison = [
+  ["Layout", (model: KitchenModel) => model.configuration],
+  ["Size", (model: KitchenModel) => nominalDimensionCopy(model).primary],
+  ["Napoleon BBQ", (model: KitchenModel) => equipmentStatus(model, "bbq")],
+  ["Sink & mixer", (model: KitchenModel) => equipmentStatus(model, "sink")],
+  ["Kamado", (model: KitchenModel) => equipmentStatus(model, "kamado")],
+  ["Refrigerator", (model: KitchenModel) => equipmentStatus(model, "fridge", "refrigerator")],
+  ["Pizza oven", (model: KitchenModel) => equipmentStatus(model, "pizza", "pizza oven")],
+] as const;
+
 export default function KitchenCollectionPage() {
   if (!isKitchenCollectionEnabled()) notFound();
   const photographs = listKitchenPhotographs();
+  function standardRender(model: KitchenModelId) {
+    const visual = resolveKitchenVisual({
+      model,
+      cabinet: "signature-olive",
+      countertop: "limestone",
+      equipment: "standard",
+      orientation: "standard",
+    }, "perspective", photographs);
+    return visual.kind === "photograph" && visual.exact ? visual : null;
+  }
+  const hero = standardRender("entertainer");
   const itemList = {
     "@context": "https://schema.org",
     "@type": "ItemList",
@@ -73,193 +109,146 @@ export default function KitchenCollectionPage() {
   return (
     <KitchenShell>
       <TrackKitchenView event="view_kitchen_collection" />
-      <section aria-labelledby="collection-heading" className="bg-sand">
-        <div className="border-b border-charcoal/10 px-6 py-8 md:px-10">
-          <div className="mx-auto max-w-7xl">
-            <KitchenGallery
-              selection={{
-                model: "signature",
-                cabinet: "signature-olive",
-                countertop: "limestone",
-                equipment: "standard",
-                orientation: "standard",
-              }}
-              photographs={photographs}
-              mode="tabs"
-            />
-          </div>
-        </div>
-        <div className="mx-auto max-w-7xl px-6 py-16 md:px-10 md:py-24">
-          <p className="flex items-center gap-3 text-xs tracking-[0.28em] text-charcoal uppercase">
-            <span className="h-px w-8 bg-sage" aria-hidden="true" />
-            Kitchen Collection
-          </p>
-          <h1
-            id="collection-heading"
-            className="mt-5 max-w-4xl font-serif text-4xl leading-tight font-medium tracking-tight text-balance text-charcoal md:text-6xl"
-          >
+      <section aria-labelledby="collection-heading" className="relative bg-[#2e3029] text-[#fff6e9]">
+        {hero && <div className="relative aspect-[2/1] lg:absolute lg:inset-0 lg:aspect-auto">
+          <Image src={hero.src} alt={hero.alt} fill preload sizes="100vw" className="object-cover object-center" />
+          <div aria-hidden="true" className="absolute inset-0 hidden bg-linear-to-b from-black/65 via-black/20 to-transparent lg:block" />
+        </div>}
+        <div className={`${container} relative pb-9 pt-7 lg:min-h-[clamp(32rem,52vw,52rem)] lg:pb-16 lg:pt-[clamp(3.5rem,5vw,6rem)]`}>
+          <p className={eyebrow}>Outdoor Haus Kitchen Collection</p>
+          <h1 id="collection-heading" className="mt-3 max-w-3xl text-balance font-serif text-[clamp(3.125rem,7.5vw,7.5rem)] leading-[0.86] tracking-tight">
             {kitchenCollection.heading}
           </h1>
-          {kitchenCollection.introduction.map((paragraph) => (
-            <p key={paragraph.slice(0, 24)} className="mt-6 max-w-2xl text-base leading-relaxed text-charcoal md:text-lg">
-              {paragraph}
-            </p>
-          ))}
-          <div className="mt-10 flex flex-col gap-3 sm:flex-row">
-            <Link href="/outdoor-kitchens/configure" className="inline-flex h-12 items-center justify-center bg-charcoal px-6 text-sm tracking-wide text-sand">
-              Configure Your Kitchen
-            </Link>
-            <Link href="/outdoor-kitchens/configure?step=quote" className="inline-flex h-12 items-center justify-center border border-charcoal px-6 text-sm text-charcoal">
-              Request a Quote
-            </Link>
-          </div>
+          <p className="mt-4 max-w-sm text-sm leading-relaxed sm:text-base">{kitchenCollection.introduction}</p>
+          <a href="#models-heading" className="mt-6 inline-flex min-h-12 items-center gap-7 bg-sand px-5 text-sm font-medium text-charcoal transition-colors hover:bg-white focus-visible:outline-white motion-reduce:transition-none">
+            Explore the Collection <span aria-hidden="true">↓</span>
+          </a>
         </div>
       </section>
 
       <Breadcrumbs items={breadcrumbs} />
 
-      <section aria-labelledby="models-heading" className="border-t border-charcoal/10">
-        <div className="mx-auto max-w-7xl px-6 py-16 md:px-10 md:py-24">
-          <h2 id="models-heading" className="font-serif text-4xl font-medium tracking-tight text-charcoal md:text-5xl">
-            Three kitchens.
-          </h2>
-          <ul className="mt-12 grid gap-12 lg:grid-cols-3">
-            {kitchenModels.map((model) => {
-              const dimensions = nominalDimensionCopy(model);
-              const visual = resolveKitchenVisual({
-                model: model.id,
-                cabinet: "signature-olive",
-                countertop: "limestone",
-                equipment: "standard",
-                orientation: "standard",
-              }, "perspective", photographs);
-              return (
-                <li key={model.id} className="border-t border-charcoal/10 pt-6">
-                  {visual.kind === "photograph" && visual.exact && (
-                    <div className="relative mb-6 aspect-video bg-sand">
-                      <Image src={visual.src} alt={visual.alt} fill sizes="(min-width: 1024px) 31vw, 100vw" className="object-contain" />
-                    </div>
-                  )}
-                  <p className="text-sm tracking-[0.18em] text-charcoal uppercase">{model.code}</p>
-                  <h3 className="mt-3 font-serif text-3xl font-medium tracking-tight text-charcoal">
-                    <Link href={`/outdoor-kitchens/${model.id}`} className="underline-offset-4 hover:underline">
-                      {model.name}
-                    </Link>
-                  </h3>
-                  <p className="mt-3 font-serif text-xl text-charcoal">{model.tagline}</p>
-                  <p className="mt-4 text-base leading-relaxed text-charcoal">{dimensions.primary}</p>
-                  <ul className="mt-4 space-y-2">
-                    {model.included.slice(0, 4).map((feature) => (
-                      <li key={feature} className="text-base leading-relaxed text-charcoal">
-                        {feature}
-                      </li>
-                    ))}
-                  </ul>
-                </li>
-              );
-            })}
-          </ul>
-          <p className="mt-10 max-w-2xl text-base leading-relaxed text-charcoal">{dimensionNote}</p>
-        </div>
-      </section>
-
-      <section aria-labelledby="comparison-heading" className="border-t border-charcoal/10">
-        <div className="mx-auto max-w-7xl px-6 py-16 md:px-10 md:py-24">
-          <h2 id="comparison-heading" className="font-serif text-4xl font-medium tracking-tight text-charcoal md:text-5xl">
-            Side by side.
-          </h2>
-          <div className="mt-10 overflow-x-auto">
-            <table className="w-full min-w-[44rem] border-collapse text-left">
-              <caption className="sr-only">Comparison of the three outdoor kitchens</caption>
-              <thead>
-                <tr className="border-b border-charcoal/15">
-                  <th scope="col" className="py-3 pr-4 text-sm font-medium text-charcoal">
-                    Specification
-                  </th>
-                  {kitchenModels.map((model) => (
-                    <th key={model.id} scope="col" className="py-3 pr-4 text-base font-medium text-charcoal">
-                      {model.name}
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {(
-                  [
-                    ["Model", (model: KitchenModel) => model.code],
-                    ["Configuration", (model: KitchenModel) => model.configuration],
-                    ["Nominal dimensions", (model: KitchenModel) => nominalDimensionCopy(model).primary],
-                    ["Included equipment", (model: KitchenModel) => model.included.join("; ")],
-                    ["Available upgrades", (model: KitchenModel) => model.upgrades.join("; ")],
-                  ] as const
-                ).map(([label, value]) => (
-                  <tr key={label} className="border-b border-charcoal/10 align-top">
-                    <th scope="row" className="py-4 pr-4 text-sm font-medium text-charcoal">
-                      {label}
-                    </th>
-                    {kitchenModels.map((model) => (
-                      <td key={model.id} className="py-4 pr-4 text-base leading-relaxed text-charcoal">
-                        {value(model)}
-                      </td>
-                    ))}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      </section>
-
-      <section aria-labelledby="craft-heading" className="border-t border-charcoal/10">
-        <div className="mx-auto max-w-7xl px-6 py-16 md:px-10 md:py-24">
-          <h2 id="craft-heading" className="max-w-3xl font-serif text-4xl font-medium tracking-tight text-charcoal md:text-5xl">
-            Material and craftsmanship.
-          </h2>
-          <ul className="mt-10 grid gap-6 md:grid-cols-2">
-            {constructionFeatures.map((feature) => (
-              <li key={feature} className="border-t border-charcoal/10 pt-4 text-base leading-relaxed text-charcoal">
-                {feature}
+      <section aria-labelledby="models-heading" className={`${container} pb-14 pt-7 lg:pb-20 lg:pt-10`}>
+        <h2 id="models-heading" tabIndex={-1} className={heading}>Three kitchens.</h2>
+        <ul className="mt-7 grid gap-9 lg:mt-9 lg:gap-9">
+          {kitchenModels.map((model, index) => {
+            const visual = standardRender(model.id);
+            const modelPath = `${kitchenCollection.path}/${model.id}`;
+            return (
+              <li key={model.id} className={`grid overflow-hidden bg-[#e5ddcf] ${index % 2 ? "lg:grid-cols-[minmax(0,1fr)_minmax(0,1.8fr)]" : "lg:grid-cols-[minmax(0,1.8fr)_minmax(0,1fr)]"}`}>
+                <Link href={modelPath} aria-label={`View ${model.name}`} className={`block self-center overflow-hidden focus-visible:outline-offset-[-4px] ${index % 2 ? "lg:col-start-2 lg:row-start-1" : ""}`}>
+                  {visual ? <KitchenRender src={visual.src} alt={visual.alt} sizes="(min-width: 1024px) 65vw, 100vw" />
+                    : <div className="grid aspect-[2/1] place-items-center bg-sand text-sm">Render coming soon</div>}
+                </Link>
+                <div className={`flex flex-col justify-center p-6 sm:p-9 xl:p-12 ${index % 2 ? "lg:col-start-1 lg:row-start-1" : ""}`}>
+                  <p className={eyebrow}>{model.code} <span aria-hidden="true">·</span> {model.configuration}</p>
+                  <h3 className="mt-2 font-serif text-[clamp(2.5rem,4.4vw,4.75rem)] leading-[0.92] tracking-tight">{model.name}</h3>
+                  <p className="mt-3 max-w-[20rem] text-sm leading-relaxed sm:text-base">{model.tagline}</p>
+                  <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2">
+                    <Link href={modelPath} aria-label={`Discover ${model.name}`} className={primary}>Discover <span aria-hidden="true">↗</span></Link>
+                    <Link href={`${configure}?model=${model.id}`} aria-label={`Personalize ${model.name}`} className={secondary}>Personalize <span aria-hidden="true">↗</span></Link>
+                  </div>
+                </div>
               </li>
-            ))}
-          </ul>
+            );
+          })}
+        </ul>
+      </section>
+
+      <section aria-labelledby="comparison-heading" className="bg-[#e5ddcf] py-11 lg:py-16">
+        <div className={container}>
+          <h2 id="comparison-heading" className={heading}>Side by side.</h2>
+          <table className="mt-6 w-full table-fixed border-collapse text-left text-xs sm:text-sm">
+            <caption className="sr-only">Dimensions and equipment by kitchen model</caption>
+            <thead><tr className="border-b border-charcoal/35">
+              <th scope="col" className="w-[28%] py-3 pr-1 font-medium">Specification</th>
+              {kitchenModels.map((model) => <th key={model.id} scope="col" className="py-3 pl-2 font-medium">
+                <span className="hidden sm:inline">{model.name}</span>
+                <span className="sm:hidden">{model.name.replace(/^The /, "")}</span>
+              </th>)}
+            </tr></thead>
+            <tbody>{comparison.map(([label, value]) => <tr key={label} className="border-b border-charcoal/20 align-top">
+              <th scope="row" className="py-2.5 pr-1 font-medium">{label}</th>
+              {kitchenModels.map((model) => <td key={model.id} className="py-2.5 pl-2">{value(model)}</td>)}
+            </tr>)}</tbody>
+          </table>
+          <p className="mt-4 max-w-2xl text-xs leading-relaxed sm:text-sm">✓ Included. Optional equipment and final dimensions are confirmed after a site review.</p>
         </div>
       </section>
 
-      <section aria-labelledby="custom-heading" className="border-t border-charcoal/10">
-        <div className="mx-auto max-w-7xl px-6 py-16 md:px-10 md:py-24">
-          <h2 id="custom-heading" className="max-w-3xl font-serif text-4xl font-medium tracking-tight text-charcoal md:text-5xl">
-            What can be requested.
-          </h2>
-          <p className="mt-6 max-w-2xl text-base leading-relaxed text-charcoal md:text-lg">{customizationNote}</p>
-          <p className="mt-4 max-w-2xl text-base leading-relaxed text-charcoal md:text-lg">
-            The configurator records the model, cabinet finish, countertop, barbecue series, orientation, and any
-            request for different dimensions, drawers, cabinets, shelves, or appliances. Outdoor Haus reviews the
-            terrace before a quotation.
-          </p>
+      <section aria-labelledby="craft-heading" className={`${container} grid gap-6 py-12 lg:grid-cols-[0.68fr_1.5fr] lg:items-center lg:gap-12 lg:py-20`}>
+        <div>
+          <p className={eyebrow}>Materials &amp; craftsmanship</p>
+          <h2 id="craft-heading" className={`${heading} mt-3`}>Made for the outdoors.</h2>
+          <p className="mt-4 max-w-md text-sm leading-relaxed sm:text-base">Powder-coated aluminum meets outdoor-rated sintered stone. Rounded cabinets and recessed handles let the materials do the talking.</p>
+        </div>
+        <div className="grid grid-cols-2 gap-3 sm:gap-5">
+          {([
+            ["Stone & brass", "Sintered stone worktop and brushed brass mixer", "object-[8%_50%] [transform-origin:18%_51%]"],
+            ["Quiet details", "Rounded olive cabinet end and engraved Outdoor Haus monogram", "object-[100%_60%] [transform-origin:99%_69%]"],
+          ] as const).map(([title, alt, framing]) => <figure key={title}>
+            <div className="relative aspect-[4/5] overflow-hidden bg-[#e5ddcf]">
+              {hero ? <Image src={hero.src} alt={alt} fill sizes="(min-width: 1024px) 42vw, 75vw"
+                className={`scale-[1.65] object-cover ${framing}`} />
+                : <p className="grid h-full place-items-center p-3 text-center text-xs">Detail image coming soon</p>}
+            </div>
+            <figcaption className="mt-2 font-serif text-xl sm:text-2xl">{title}</figcaption>
+          </figure>)}
         </div>
       </section>
 
-      <section aria-labelledby="faq-heading" className="border-t border-charcoal/10">
-        <div className="mx-auto max-w-7xl px-6 py-16 md:px-10 md:py-24">
-          <h2 id="faq-heading" className="font-serif text-4xl font-medium tracking-tight text-charcoal md:text-5xl">
-            Questions.
-          </h2>
-          <div className="mt-8 max-w-3xl">
-            {kitchenCollection.faqs.map((item) => (
-              <details key={item.question} className="border-t border-charcoal/10 py-5">
-                <summary className="cursor-pointer font-serif text-2xl text-charcoal">{item.question}</summary>
-                <p className="mt-3 max-w-2xl text-base leading-relaxed text-charcoal">{item.answer}</p>
-              </details>
-            ))}
-          </div>
-          <div className="mt-12 flex flex-col gap-3 sm:flex-row">
-            <Link href="/outdoor-kitchens/configure" className="inline-flex h-12 items-center justify-center bg-charcoal px-6 text-sm tracking-wide text-sand">
-              Configure Your Kitchen
-            </Link>
-            <Link href="/outdoor-kitchens/configure?step=quote" className="inline-flex h-12 items-center justify-center border border-charcoal px-6 text-sm text-charcoal">
-              Request a Quote
+      <section aria-labelledby="custom-heading" className="bg-[#40473b] py-12 text-[#fff6e9] lg:py-16">
+        <div className={container}>
+          <div className="flex flex-wrap items-end justify-between gap-5">
+            <div>
+              <h2 id="custom-heading" className={heading}>Make it yours.</h2>
+              <p className="mt-3 max-w-md text-sm leading-relaxed sm:text-base">Choose a cabinet colour, worktop and barbecue that suit the way you cook.</p>
+            </div>
+            <Link href={configure} className="inline-flex min-h-12 items-center gap-6 bg-sand px-5 text-sm font-medium text-charcoal transition-colors hover:bg-white focus-visible:outline-white motion-reduce:transition-none">
+              Personalize your kitchen <span aria-hidden="true">↗</span>
             </Link>
           </div>
+          <div className="mt-8 grid gap-x-8 gap-y-6 lg:grid-cols-3">
+            {([
+              ["Cabinet colours", cabinetFinishes],
+              ["Countertop finishes", countertopFinishes],
+            ] as const).map(([label, finishes]) => <div key={label}>
+              <h3 className="font-serif text-2xl">{label}</h3>
+              <ul className="mt-3 grid grid-cols-3 gap-2">
+                {finishes.map((finish) => <li key={finish.id} className="text-xs leading-snug">
+                  <div aria-hidden="true" className="mb-2 aspect-[5/3] border border-sand/25" style={{ backgroundColor: finish.swatch }} />
+                  {finish.name}
+                </li>)}
+              </ul>
+            </div>)}
+            <div>
+              <h3 className="font-serif text-2xl">Barbecue options</h3>
+              <ul className="mt-3 grid grid-cols-3 gap-2">
+                {barbecueEquipment.map((item) => <li key={item.id} className="text-xs leading-snug">
+                  <div className={`mb-2 grid aspect-[5/3] place-items-center border border-sand/25 text-xs font-medium ${item.id === "reserve" ? "bg-charcoal text-sand" : "bg-[#d4d0c5] text-charcoal"}`}>
+                    {item.id === "standard" ? "500 Series" : "700 Series"}
+                  </div>
+                  {item.tier}<span className="sr-only"> · {item.name}</span>
+                </li>)}
+              </ul>
+            </div>
+          </div>
+          <p className="mt-5 text-xs text-sand">Swatches are indicative. Final finishes and appliance availability are confirmed with your quotation.</p>
+        </div>
+      </section>
+
+      <section aria-labelledby="faq-heading" className={`${container} grid gap-7 py-12 lg:grid-cols-[1fr_1.4fr] lg:py-16`}>
+        <div>
+          <h2 id="faq-heading" className={heading}>Questions.</h2>
+          <Link href={`${configure}?step=quote`} className={`${primary} mt-5`}>Request a Quote <span aria-hidden="true">↗</span></Link>
+        </div>
+        <div>
+          {kitchenCollection.faqs.map((item) => (
+            <details key={item.question} className="border-t border-charcoal/20 py-3 last:border-b">
+              <summary className="cursor-pointer font-serif text-xl sm:text-2xl">{item.question}</summary>
+              <p className="mt-2 max-w-prose text-sm leading-relaxed">{item.answer}</p>
+            </details>
+          ))}
         </div>
       </section>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(itemList) }} />

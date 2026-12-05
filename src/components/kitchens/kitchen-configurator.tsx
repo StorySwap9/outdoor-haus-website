@@ -155,7 +155,7 @@ export function KitchenConfigurator({
   return (
     <div className="grid items-start gap-10 lg:grid-cols-12">
       <div className="lg:col-span-7">
-        <KitchenGallery selection={config} photographs={photographs} mode="tabs" />
+        <KitchenGallery selection={config} photographs={photographs} />
       </div>
       <div className="lg:col-span-5">
         <ol aria-label="Configuration steps" className="flex flex-wrap gap-2">

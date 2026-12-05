@@ -1,8 +1,8 @@
 "use client";
 
-import Image from "next/image";
-import { useState } from "react";
+import { useId, useState } from "react";
 import { KitchenDrawing } from "@/components/kitchens/kitchen-drawing";
+import { KitchenRender } from "@/components/kitchens/kitchen-render";
 import { kitchenViews, resolveKitchenVisual, type KitchenPhotograph, type KitchenSelection, type KitchenView } from "@/lib/kitchen-visual";
 
 const viewLabel: Record<KitchenView, string> = {
@@ -14,60 +14,67 @@ const viewLabel: Record<KitchenView, string> = {
 export function KitchenGallery({
   selection,
   photographs,
-  mode,
 }: {
   selection: KitchenSelection;
   photographs: readonly KitchenPhotograph[];
-  mode: "tabs" | "stack";
 }) {
   const [view, setView] = useState<KitchenView>("perspective");
-  const shown = mode === "tabs" ? [view] : kitchenViews;
+  const id = useId();
+  const visual = resolveKitchenVisual(selection, view, photographs);
 
   return (
     <div>
-      {mode === "tabs" ? (
-        <div className="mb-4 flex flex-wrap gap-2" role="tablist" aria-label="Drawing views">
-          {kitchenViews.map((item) => {
-            const selected = item === view;
-            return (
-              <button
-                key={item}
-                type="button"
-                role="tab"
-                aria-selected={selected}
-                className={`inline-flex h-11 items-center px-4 text-sm text-charcoal ${
-                  selected ? "bg-charcoal text-sand" : "border border-charcoal/20"
-                }`}
-                onClick={() => setView(item)}
-              >
-                {viewLabel[item]}
-              </button>
-            );
-          })}
-        </div>
-      ) : null}
-      <div className={mode === "stack" ? "grid gap-12" : ""}>
-        {shown.map((item) => {
-          const visual = resolveKitchenVisual(selection, item, photographs);
-          if (visual.kind === "photograph") {
-            return (
-              <figure key={item} className="min-w-0">
-                <div className="relative aspect-[16/10] border border-charcoal/10 bg-sand">
-                  <Image
-                    src={visual.src}
-                    alt={visual.alt}
-                    fill
-                    sizes="(min-width: 1024px) 60vw, 100vw"
-                    quality={75}
-                    className="object-contain"
-                  />
-                </div>
-                <figcaption className="mt-4 text-base leading-relaxed text-charcoal">{visual.notice}</figcaption>
-              </figure>
-            );
-          }
-          return <KitchenDrawing key={item} selection={selection} view={item} notice={visual.notice} />;
+      <div className="mb-4 flex flex-wrap gap-2" role="tablist" aria-label="Kitchen views">
+        {kitchenViews.map((item, index) => {
+          const selected = item === view;
+          return (
+            <button
+              key={item}
+              id={`${id}-${item}`}
+              type="button"
+              role="tab"
+              aria-controls={`${id}-panel`}
+              aria-selected={selected}
+              tabIndex={selected ? 0 : -1}
+              className={`inline-flex h-11 items-center px-4 text-sm ${
+                selected ? "bg-charcoal text-sand" : "border border-charcoal/20 text-charcoal"
+              }`}
+              onClick={() => setView(item)}
+              onKeyDown={(event) => {
+                let next: KitchenView;
+                switch (event.key) {
+                  case "ArrowLeft":
+                    next = kitchenViews[(index + kitchenViews.length - 1) % kitchenViews.length];
+                    break;
+                  case "ArrowRight":
+                    next = kitchenViews[(index + 1) % kitchenViews.length];
+                    break;
+                  case "Home":
+                    next = kitchenViews[0];
+                    break;
+                  case "End":
+                    next = kitchenViews[kitchenViews.length - 1];
+                    break;
+                  default:
+                    return;
+                }
+                event.preventDefault();
+                setView(next);
+                document.getElementById(`${id}-${next}`)?.focus();
+              }}
+            >
+              {viewLabel[item]}
+            </button>
+          );
         })}
+      </div>
+      <div id={`${id}-panel`} role="tabpanel" aria-labelledby={`${id}-${view}`} tabIndex={0}>
+        {visual.kind === "photograph" ? (
+          <figure className="min-w-0">
+            <KitchenRender src={visual.src} alt={visual.alt} sizes="(min-width: 1024px) 65vw, 100vw" />
+            <figcaption className="mt-4 text-base leading-relaxed text-charcoal">{visual.notice}</figcaption>
+          </figure>
+        ) : <KitchenDrawing selection={selection} view={view} notice={visual.notice} />}
       </div>
     </div>
   );

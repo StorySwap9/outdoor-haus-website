@@ -245,37 +245,34 @@ export const kitchenCollection = {
   title: "Outdoor Kitchen Collection in Dubai",
   description:
     "Aluminum outdoor kitchens for Dubai villas. Compare The Essential, The Signature, and The Entertainer, then configure a custom BBQ kitchen and request a quotation.",
-  heading: "Designed for life outdoors.",
-  introduction: [
-    "Outdoor Haus has drawn three aluminum kitchens for cooking in a Dubai villa. Each one is a nominal layout: powder-coated cabinetry, a sintered stone countertop, and a built-in barbecue. The Essential is a linear kitchen for everyday cooking. The Signature adds a kamado and a refrigerator. The Entertainer turns the run into an L for pizza, gathering, and serving.",
-    "Cabinet finish, countertop, barbecue series, and a mirrored layout can be chosen with the kitchen. Further changes are quotation requests, not confirmed fabrication drawings. Approved photographs of this collection are not published yet. The drawings show the nominal arrangement and the selected cabinet color.",
-  ],
+  heading: "The art of cooking outdoors.",
+  introduction: "Three outdoor kitchens designed in Dubai for cooking, gathering and living well outside.",
   pricingVisible: false,
   faqs: [
     {
       question: "Are these completed installations?",
       answer:
-        "No. The collection is a design range. The drawings describe nominal layouts for quotation. They are not photographs of a finished kitchen, and they are not a fabrication issue.",
+        "The images are design renders. We confirm the layout and details with you before your kitchen is built.",
     },
     {
       question: "Can the dimensions change?",
       answer:
-        "Yes. Custom dimensions can be requested with the quotation. The published sizes are nominal and remain subject to engineering and to the appliance that is supplied.",
+        "Yes. Tell us the size of your terrace when you request a quote. We’ll review the fit and appliance requirements with you.",
     },
     {
       question: "Is a price shown for the collection?",
       answer:
-        "No price is published. Outdoor Haus prepares a quotation after the configuration and a review of the terrace.",
+        "We prepare a quotation for your chosen configuration after reviewing the terrace.",
     },
     {
       question: "Are the appliances confirmed?",
       answer:
-        "The named appliances are proposed selections. Supply depends on availability and on technical approval, including clearances and the manufacturer’s installation requirements.",
+        "We confirm availability, clearances and manufacturer installation requirements before finalising your appliance selection.",
     },
     {
       question: "Where is the collection offered?",
       answer:
-        "Outdoor Haus designs and builds for residential projects in Dubai. The visit confirms how the kitchen meets the terrace, the services, and the way the household cooks.",
+        "We design and build outdoor kitchens for homes in Dubai.",
     },
   ],
 } as const;
