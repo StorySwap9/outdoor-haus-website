@@ -9,7 +9,7 @@ export function robotsPolicy(collectionPublic: boolean): MetadataRoute.Robots {
   return {
     rules: {
       userAgent: "*",
-      allow: "/",
+      allow: ["/", "/api/journal/covers/"],
       disallow,
     },
     sitemap: `${site.url}/sitemap.xml`,

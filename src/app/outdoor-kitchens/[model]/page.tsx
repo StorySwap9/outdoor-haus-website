@@ -16,7 +16,7 @@ import {
 
 } from "@/content/kitchens";
 import { isKitchenCollectionEnabled } from "@/lib/kitchen-flag";
-import { listKitchenPhotographs } from "@/lib/kitchen-images";
+import { kitchenSocialImage, listKitchenPhotographs } from "@/lib/kitchen-images";
 import { defaultKitchenConfiguration } from "@/lib/kitchen-configuration";
 import { resolveKitchenVisual } from "@/lib/kitchen-visual";
 import { KitchenRender } from "@/components/kitchens/kitchen-render";
@@ -32,11 +32,14 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const model = getKitchenModel(modelId);
   if (!model || !isKitchenCollectionEnabled()) return {};
   const path = `/outdoor-kitchens/${model.id}`;
+  const image = kitchenSocialImage(model.id);
   return {
     title: model.seoTitle,
     description: model.descriptionMeta,
     alternates: { canonical: path },
+    twitter: { card: "summary_large_image", title: `${model.seoTitle} | Outdoor Haus`, description: model.descriptionMeta, images: image ? [image] : [] },
     openGraph: {
+      images: image ? [image] : [],
       title: `${model.seoTitle} | Outdoor Haus`,
       description: model.descriptionMeta,
       url: path,
@@ -64,6 +67,7 @@ export default async function KitchenModelPage({ params }: PageProps) {
     description: model.description,
     brand: { "@type": "Brand", name: site.name },
     category: "Outdoor kitchen",
+    image: [kitchenSocialImage(model.id)].filter(Boolean).map((src) => `${site.url}${src}`),
     url: `${site.url}${path}`,
     additionalProperty: [
       { "@type": "PropertyValue", name: "Configuration", value: model.configuration },

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { limitEnquiry } from "@/lib/rate-limit";
+import { limitEnquiry, readUpstashConfig } from "@/lib/rate-limit";
 
 const request = new Request("http://localhost/api/enquiry", {
   headers: { "x-forwarded-for": "203.0.113.10, 10.0.0.1" },
@@ -66,3 +66,18 @@ function upstashEnv(): NodeJS.ProcessEnv {
     UPSTASH_REDIS_REST_TOKEN: "test-token",
   };
 }
+
+describe("preview Redis isolation", () => {
+  it("uses only the isolated pair in Preview and preserves production settings", () => {
+    const env = {
+      ...upstashEnv(),
+      JOURNAL_PREVIEW_REDIS_URL: "https://preview.upstash.io",
+      JOURNAL_PREVIEW_REDIS_TOKEN: "preview-fixture",
+    };
+    expect(readUpstashConfig({ ...env, VERCEL_ENV: "preview" })).toEqual({
+      url: "https://preview.upstash.io", token: "preview-fixture",
+    });
+    expect(readUpstashConfig({ ...env, VERCEL_ENV: "production" })?.url).toBe("https://example.upstash.io");
+    expect(readUpstashConfig({ ...env, VERCEL_ENV: "preview", JOURNAL_PREVIEW_REDIS_TOKEN: "" })).toBeNull();
+  });
+});

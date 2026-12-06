@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { cabinetFinishes, countertopFinishes } from "@/content/kitchens";
 import { resolveKitchenVisual, type KitchenPhotograph, type KitchenSelection, type KitchenVisual } from "@/lib/kitchen-visual";
 
@@ -14,8 +14,20 @@ export function CabinetPerspective({ selection, photographs, visual }: {
   visual: Reference;
 }) {
   const [ready, setReady] = useState<Record<string, true>>({});
+  const [warm, setWarm] = useState(false);
   const [failed, setFailed] = useState<string>();
   const [frame, setFrame] = useState<{ front: Reference; behind?: Reference }>({ front: visual });
+
+  const frontReady = Boolean(ready[frame.front.src]);
+  useEffect(() => {
+    if ((!frontReady && failed !== frame.front.src) || warm) return;
+    if (!window.requestIdleCallback) {
+      const timer = window.setTimeout(() => setWarm(true), 150);
+      return () => window.clearTimeout(timer);
+    }
+    const idle = window.requestIdleCallback(() => setWarm(true), { timeout: 800 });
+    return () => window.cancelIdleCallback(idle);
+  }, [failed, frame.front.src, frontReady, warm]);
 
   // Keep the previous render visible until Next Image has decoded the incoming one.
   if (frame.front.src !== visual.src && ready[visual.src]) {
@@ -23,7 +35,7 @@ export function CabinetPerspective({ selection, photographs, visual }: {
   }
 
   const candidates = new Map<string, Reference>();
-  for (const { id: cabinet } of cabinetFinishes) {
+  for (const { id: cabinet } of warm ? cabinetFinishes : []) {
     for (const { id: countertop } of countertopFinishes) {
       const candidate = resolveKitchenVisual({ ...selection, cabinet, countertop }, "perspective", photographs);
       if (candidate.kind === "photograph") candidates.set(candidate.src, candidate);
@@ -50,14 +62,14 @@ export function CabinetPerspective({ selection, photographs, visual }: {
               }
             }}>
             <Image src={reference.src} alt={isFront ? visible.alt : ""} fill sizes={sizes} loading="eager"
-              fetchPriority={isFront ? "high" : "low"}
+              fetchPriority={reference.src === visual.src ? "high" : "low"}
               onLoad={() => setReady((current) => current[reference.src] ? current : { ...current, [reference.src]: true })}
               onError={() => setFailed(reference.src)}
               className="object-contain" />
           </div>;
         })}
       </div>
-      <figcaption className="mt-2 min-h-[4lh] text-sm leading-relaxed text-charcoal sm:min-h-[2lh]">
+      <figcaption aria-live="polite" className="mt-2 min-h-[4lh] text-sm leading-relaxed text-charcoal sm:min-h-[2lh]">
         {visual.src === frame.front.src ? visual.notice : failed === visual.src
           ? "The selected image couldn’t load. The previous reference is still shown."
           : "Showing the previous reference while the selected image loads."}

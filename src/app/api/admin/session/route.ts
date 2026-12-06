@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { limitEnquiry } from "@/lib/rate-limit";
 import { sameOrigin } from "@/lib/admin-guard";
 import {
   ADMIN_COOKIE,
@@ -20,6 +21,14 @@ export async function POST(request: Request) {
     const response = NextResponse.redirect(destination, 303);
     response.cookies.set(ADMIN_COOKIE, "", { ...adminCookieOptions(), maxAge: 0 });
     return response;
+  }
+
+  const limit = await limitEnquiry(request, fetch, process.env, "kitchen-admin");
+  if (!limit.ok) {
+    if (limit.reason === "limited") {
+      return NextResponse.json({ ok: false }, { status: 429, headers: { "retry-after": String(limit.retryAfter) } });
+    }
+    return NextResponse.json({ ok: false }, { status: 503 });
   }
 
   const provided = String(form.get("token") ?? "");

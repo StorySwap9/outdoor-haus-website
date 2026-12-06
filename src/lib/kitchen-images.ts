@@ -4,6 +4,7 @@ import manifest from "@/content/kitchen-render-manifest.json";
 import {
   barbecueEquipment,
   type EquipmentId,
+  type KitchenModelId,
   type CountertopFinishId,
   cabinetFinishes,
   countertopFinishes,
@@ -95,4 +96,10 @@ export function approvedApplianceThumbnail(equipment: EquipmentId) {
 export function approvedCountertopTexture(finish: CountertopFinishId) {
   const src = `/kitchens/materials/${finish}.webp`;
   return fs.existsSync(/*turbopackIgnore: true*/ path.join(process.cwd(), "public", src.slice(1))) ? src : null;
+}
+
+export function kitchenSocialImage(model: KitchenModelId) {
+  const photo = listMaterialPerspectives(path.join(process.cwd(), "public", "kitchens"))
+    .find((item) => item.model === model && item.cabinet === "signature-olive" && item.countertop === "limestone");
+  return photo?.src;
 }

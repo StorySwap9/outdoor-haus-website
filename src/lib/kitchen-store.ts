@@ -60,7 +60,17 @@ const extensionFor = {
 
 function dataDirectory(env: NodeJS.ProcessEnv = process.env) {
   const configured = env.KITCHEN_ENQUIRY_DATA_DIR?.trim();
-  if (configured) return configured;
+  if (env.NODE_ENV === "production" && (!configured || !path.isAbsolute(configured) || env.VERCEL === "1")) {
+    throw new Error("persistent_kitchen_storage_required");
+  }
+  if (configured) {
+    const directory = path.resolve(configured);
+    const publicRoot = path.resolve("public");
+    if (directory === publicRoot || directory.startsWith(publicRoot + path.sep)) {
+      throw new Error("private_kitchen_storage_required");
+    }
+    return directory;
+  }
   return path.join(process.cwd(), "data", "kitchen-enquiries");
 }
 

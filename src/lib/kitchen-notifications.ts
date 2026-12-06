@@ -20,7 +20,7 @@ export async function deliverKitchenNotification(
     const time = now();
     // An expired last lease is terminal. Older uncertain sends fall outside the provider's deduplication window.
     database.prepare(
-      `UPDATE kitchen_enquiry_notifications SET status = 'failed', lease_token = NULL
+      `UPDATE kitchen_enquiry_notifications SET status = 'failed', lease_token = NULL, payload = NULL
        WHERE status IN ('pending', 'retrying') AND due_at <= ?
        AND (attempts > ? OR first_attempt_at <= ?)`,
     ).run(time, retryDelays.length, time - 23 * 3_600_000);
@@ -60,7 +60,7 @@ export async function deliverKitchenNotification(
       `UPDATE kitchen_enquiry_notifications
        SET status = ?, due_at = ?, lease_token = NULL, provider_id = ?, payload = CASE WHEN ? THEN NULL ELSE payload END
        WHERE enquiry_id = ? AND lease_token = ?`,
-    ).run(status, now() + (delay ?? 0), providerId, providerId ? 1 : 0, enquiryId, token);
+    ).run(status, now() + (delay ?? 0), providerId, status === "retrying" ? 0 : 1, enquiryId, token);
     return true;
   } finally {
     database.close();

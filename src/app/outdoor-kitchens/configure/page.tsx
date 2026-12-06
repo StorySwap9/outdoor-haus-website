@@ -7,7 +7,7 @@ import { KitchenShell } from "@/components/kitchens/kitchen-shell";
 import { site } from "@/config/site";
 import { barbecueEquipment, countertopFinishes } from "@/content/kitchens";
 import { isKitchenCollectionEnabled } from "@/lib/kitchen-flag";
-import { approvedApplianceThumbnail, approvedCountertopTexture, listKitchenPhotographs } from "@/lib/kitchen-images";
+import { approvedApplianceThumbnail, approvedCountertopTexture, kitchenSocialImage, listKitchenPhotographs } from "@/lib/kitchen-images";
 
 import { readKitchenLink } from "@/lib/kitchen-configuration";
 
@@ -20,11 +20,15 @@ const description =
 
 export const instant = false;
 
+const socialImage = isKitchenCollectionEnabled() ? kitchenSocialImage("entertainer") : undefined;
+
 export const metadata: Metadata = {
   title,
   description,
   alternates: { canonical: path },
+  twitter: { card: "summary_large_image", title: `${title} | Outdoor Haus`, description: description, images: socialImage ? [socialImage] : [] },
   openGraph: {
+    images: socialImage ? [socialImage] : [],
     title: `${title} | Outdoor Haus`,
     description,
     url: path,

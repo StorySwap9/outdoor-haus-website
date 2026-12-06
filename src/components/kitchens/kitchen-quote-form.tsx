@@ -1,6 +1,6 @@
 "use client";
 
-import { cloneElement, isValidElement, useRef, useState, type FormEvent, type ReactElement, type ReactNode } from "react";
+import { Children, cloneElement, isValidElement, useRef, useState, type FormEvent, type ReactElement, type ReactNode } from "react";
 import { preferredContactMethods } from "@/content/kitchens";
 import { kitchenWhatsAppHref, summarizeKitchen, type KitchenConfiguration } from "@/lib/kitchen-configuration";
 import {
@@ -12,7 +12,7 @@ import {
 import { trackKitchenEvent } from "@/lib/analytics";
 
 const inputClass =
-  "mt-2 w-full border border-charcoal/20 bg-sand px-3 text-base text-charcoal outline-none aria-[invalid=true]:border-charcoal";
+  "mt-2 w-full border border-charcoal/20 bg-sand px-3 text-base text-charcoal focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-charcoal aria-[invalid=true]:border-charcoal";
 
 function messageFor(payload: { error?: string; detail?: string }) {
   if (payload.error === "not_configured" && payload.detail === "rate_limit") {
@@ -73,6 +73,7 @@ export function KitchenQuoteForm({ configuration }: { configuration: KitchenConf
     }
     if (!parsed.success || Object.keys(nextErrors).length > 0) {
       setErrors(nextErrors);
+      requestAnimationFrame(() => form.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus());
       setFormError(null);
       return;
     }
@@ -121,7 +122,10 @@ export function KitchenQuoteForm({ configuration }: { configuration: KitchenConf
         return;
       }
       if (response.status === 409) submissionKey.current = null;
-      if (payload.fields) setErrors(payload.fields);
+      if (payload.fields) {
+        setErrors(payload.fields);
+        requestAnimationFrame(() => form.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus());
+      }
       setFormError(messageFor(payload));
     } catch {
       setFormError("We could not send your quotation request. Please try again shortly.");
@@ -239,12 +243,13 @@ function Field({
   children: ReactNode;
 }) {
   const errorId = error ? `${id}-error` : undefined;
-  const control = isValidElement<{ "aria-describedby"?: string }>(children)
-    ? cloneElement(children as ReactElement<{ "aria-describedby"?: string; "aria-invalid"?: boolean }>, {
+  const control = Children.map(children, (child) =>
+    isValidElement<{ "aria-describedby"?: string }>(child) && child.type !== "span"
+    ? cloneElement(child as ReactElement<{ "aria-describedby"?: string; "aria-invalid"?: boolean }>, {
         "aria-invalid": error ? true : undefined,
-        "aria-describedby": [children.props["aria-describedby"], errorId].filter(Boolean).join(" ") || undefined,
+        "aria-describedby": [child.props["aria-describedby"], errorId].filter(Boolean).join(" ") || undefined,
       })
-    : children;
+    : child);
 
   return (
     <div className="mt-6">

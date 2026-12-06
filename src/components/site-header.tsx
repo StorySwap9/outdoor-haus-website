@@ -8,6 +8,7 @@ import { siteNavigation, type SiteNavItem } from "@/lib/navigation";
 
 function isCurrent(pathname: string, item: SiteNavItem, active: string) {
   if (item.href === "/outdoor-kitchens") return pathname === item.href || pathname.startsWith("/outdoor-kitchens/");
+  if (item.href === "/journal") return pathname === item.href || pathname.startsWith("/journal/");
   if (item.href.startsWith("/services/") || item.href === "/contact") return pathname === item.href;
   if (pathname === "/") return active === item.id;
   return false;

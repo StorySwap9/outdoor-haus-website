@@ -18,7 +18,7 @@ import {
   type KitchenModelId,
 } from "@/content/kitchens";
 import { isKitchenCollectionEnabled } from "@/lib/kitchen-flag";
-import { approvedApplianceThumbnail, listKitchenPhotographs } from "@/lib/kitchen-images";
+import { approvedApplianceThumbnail, kitchenSocialImage, listKitchenPhotographs } from "@/lib/kitchen-images";
 import { resolveKitchenVisual } from "@/lib/kitchen-visual";
 
 const breadcrumbs = [
@@ -26,11 +26,15 @@ const breadcrumbs = [
   { label: "Kitchen Collection" },
 ];
 
+const socialImage = isKitchenCollectionEnabled() ? kitchenSocialImage("entertainer") : undefined;
+
 export const metadata: Metadata = {
   title: kitchenCollection.title,
   description: kitchenCollection.description,
   alternates: { canonical: kitchenCollection.path },
+  twitter: { card: "summary_large_image", title: `${kitchenCollection.title} | Outdoor Haus`, description: kitchenCollection.description, images: socialImage ? [socialImage] : [] },
   openGraph: {
+    images: socialImage ? [socialImage] : [],
     title: `${kitchenCollection.title} | Outdoor Haus`,
     description: kitchenCollection.description,
     url: kitchenCollection.path,

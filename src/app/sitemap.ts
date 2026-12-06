@@ -2,6 +2,8 @@ import type { MetadataRoute } from "next";
 import { site } from "@/config/site";
 import { kitchenModels } from "@/content/kitchens";
 import { isKitchenCollectionEnabled } from "@/lib/kitchen-flag";
+import { articleImagePaths } from "@/lib/journal/article-layout";
+import { publicJournal } from "@/lib/journal/store";
 
 export function sitemapEntries(collectionPublic: boolean): MetadataRoute.Sitemap {
   const pages: MetadataRoute.Sitemap = [
@@ -51,6 +53,16 @@ export function sitemapEntries(collectionPublic: boolean): MetadataRoute.Sitemap
   return pages;
 }
 
-export default function sitemap(): MetadataRoute.Sitemap {
-  return sitemapEntries(isKitchenCollectionEnabled());
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+  const { articles } = await publicJournal();
+  return [
+    ...sitemapEntries(isKitchenCollectionEnabled()),
+    { url: `${site.url}/journal` },
+    ...articles.filter((article) => !article.canonical || article.canonical === `${site.url}/journal/${article.slug}`)
+      .map((article) => ({
+        url: `${site.url}/journal/${article.slug}`,
+        lastModified: article.updatedAt,
+        images: articleImagePaths(article).map((path) => `${site.url}${path}`),
+      })),
+  ];
 }

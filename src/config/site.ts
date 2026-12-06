@@ -27,22 +27,23 @@ export const navigation = [
   { href: "/services/outdoor-tiling", id: "nav-tiling", label: "Tiling", footerLabel: "Outdoor tiling" },
   { href: "/#projects", id: "projects", label: "Concepts", footerLabel: "Design Concepts" },
   { href: "/#about", id: "about", label: "About" },
+  { href: "/journal", id: "journal", label: "Journal" },
   { href: "/contact", id: "contact", label: "Contact" },
 ] as const;
 
 const whatsappMessage = "Hello Outdoor Haus, I'd like to discuss an outdoor design and build project.";
 
-export function whatsAppHrefFor(number: string) {
+export function whatsAppHrefFor(number: string, message = whatsappMessage) {
   const digits = number.replace(/\D/g, "");
   if (digits.length < 8 || digits.length > 15) {
     return null;
   }
 
-  return `https://wa.me/${digits}?text=${encodeURIComponent(whatsappMessage)}`;
+  return `https://wa.me/${digits}?text=${encodeURIComponent(message)}`;
 }
 
-export function getWhatsAppHref() {
-  return whatsAppHrefFor(contact.whatsappNumber);
+export function getWhatsAppHref(message?: string) {
+  return whatsAppHrefFor(contact.whatsappNumber, message);
 }
 
 export type ContactLink = {
