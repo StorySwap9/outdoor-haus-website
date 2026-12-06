@@ -1,21 +1,21 @@
 import sharp from "sharp";
-import { describe, expect, it, vi } from "vitest";
+import { randomUUID } from "node:crypto";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { handleKitchenEnquiry } from "@/app/api/kitchen-enquiry/route";
-import type { EnquiryMailConfig } from "@/lib/enquiry-mail-config";
 import { renderKitchenEnquiryEmail } from "@/lib/kitchen-enquiry-email";
-import type { KitchenEnquiryInput } from "@/lib/kitchen-enquiry-schema";
+import { deliverKitchenNotification } from "@/lib/kitchen-notifications";
+import { getKitchenEnquiry, listKitchenEnquiries, readKitchenPhoto, saveKitchenEnquiry } from "@/lib/kitchen-store";
 
-const mail: EnquiryMailConfig = {
-  apiKey: "re_test_key_not_real",
-  to: "studio@example.com",
-  from: "Outdoor Haus <enquiries@example.com>",
-};
-
-function requestFor(fields: Record<string, string>, files: File[] = []) {
+function requestFor(fields: Record<string, string>, files: File[] = [], key = randomUUID()) {
   const form = new FormData();
   for (const [key, value] of Object.entries(fields)) form.set(key, value);
   for (const file of files) form.append("photographs", file);
-  return new Request("https://outdoorhaus.ae/api/kitchen-enquiry", { method: "POST", body: form });
+  return new Request("https://outdoorhaus.ae/api/kitchen-enquiry", {
+    method: "POST", body: form, headers: { "idempotency-key": key },
+  });
 }
 
 const fields = {
@@ -34,83 +34,107 @@ const fields = {
   oh_hp: "",
 };
 
+const directories: string[] = [];
+
+afterEach(() => {
+  vi.unstubAllEnvs();
+  for (const directory of directories.splice(0)) rmSync(directory, { recursive: true, force: true });
+});
+
+function setup() {
+  const directory = mkdtempSync(join(tmpdir(), "oh-quotes-"));
+  directories.push(directory);
+  const env = { KITCHEN_ENQUIRY_DATA_DIR: directory } as NodeJS.ProcessEnv;
+  const schedule = vi.fn();
+  const handle = (request: Request) => handleKitchenEnquiry(request, {
+    flagEnabled: true,
+    rateLimit: async () => ({ ok: true }),
+    save: (input, photos, _, submission) => saveKitchenEnquiry(input, photos, env, submission),
+    schedule,
+  });
+  return { directory, env, handle, schedule };
+}
+
 describe("POST /api/kitchen-enquiry", () => {
-  it("stores the quotation, emails it, and returns only the reference", async () => {
+  it("commits the enquiry and photo even when scheduling fails and email is unconfigured", async () => {
+    const { directory, env, handle, schedule } = setup();
+    schedule.mockImplementation(() => { throw new Error("scheduler unavailable"); });
+    vi.stubEnv("RESEND_API_KEY", "");
     const fixture = await sharp({ create: { width: 8, height: 8, channels: 3, background: "#EFE7DB" } }).png().toBuffer();
-    const png = new File([new Uint8Array(fixture)], "terrace.png", {
-      type: "image/png",
-    });
-    const save = vi.fn((_enquiry: KitchenEnquiryInput, photos: { bytes: Uint8Array }[]) => {
-      expect(photos).toHaveLength(1);
-      return { id: "11111111-1111-1111-1111-111111111111", reference: "OHK-261203-AB12" };
-    });
-    const send = vi.fn(async () => ({ ok: true as const, id: "email_1" }));
-    const response = await handleKitchenEnquiry(requestFor(fields, [png]), {
-      flagEnabled: true,
-      rateLimit: async () => ({ ok: true }),
-      mailConfig: mail,
-      save,
-      send,
-      remove: vi.fn(),
-    });
-    const body = await response.json();
+    const png = new File([new Uint8Array(fixture)], "terrace.png", { type: "image/png" });
+    const response = await handle(requestFor({ ...fields, orientation: "mirrored" }, [png]));
     expect(response.status).toBe(200);
-    expect(body).toEqual({ ok: true, reference: "OHK-261203-AB12" });
-    expect(JSON.stringify(body)).not.toContain("amina@");
-    expect(JSON.stringify(body)).not.toContain(mail.apiKey);
-    expect(send).toHaveBeenCalledOnce();
+    const [saved] = listKitchenEnquiries(env);
+    expect(await response.json()).toEqual({ ok: true, reference: saved.reference });
+    expect(saved.modifications).toEqual(["Request a mirrored layout"]);
+    expect(saved.photos[0].contentType).toBe("image/webp");
+    expect(readKitchenPhoto(saved.id, saved.photos[0].id, env)?.bytes.byteLength).toBeGreaterThan(0);
+    await deliverKitchenNotification(saved.id, { directory });
+    expect(getKitchenEnquiry(saved.id, env)?.notificationStatus).toBe("retrying");
+    expect(getKitchenEnquiry(saved.id, env)?.photos).toHaveLength(1);
   });
 
-  it("converts a legacy mirrored submission into a customization request and includes it in the email", async () => {
-    const save = vi.fn(() => ({ id: "11111111-1111-1111-1111-111111111111", reference: "OHK-TEST" }));
-    const send = vi.fn(async (quote: KitchenEnquiryInput) => {
-      expect(renderKitchenEnquiryEmail(quote, "OHK-TEST", 0).text).toContain("Requested modifications: Request a mirrored layout");
-      return { ok: true as const, id: "test" };
-    });
-    const response = await handleKitchenEnquiry(requestFor({ ...fields, orientation: "mirrored" }), {
-      flagEnabled: true, rateLimit: async () => ({ ok: true }), mailConfig: mail, save, send,
-    });
-    expect(response.status).toBe(200);
-    expect(save).toHaveBeenCalledWith(expect.objectContaining({
-      orientation: "standard", modifications: ["mirroredLayout"],
-    }), []);
+  it("reuses the record for simultaneous retries and accepts a separate submission of the same details", async () => {
+    const { env, handle } = setup();
+    const key = randomUUID();
+    const [first, second] = await Promise.all([handle(requestFor(fields, [], key)), handle(requestFor(fields, [], key))]);
+    expect(first.status).toBe(200);
+    expect(second.status).toBe(200);
+    expect(await first.json()).toEqual(await second.json());
+    expect(listKitchenEnquiries(env)).toHaveLength(1);
+    expect((await handle(requestFor({ ...fields, requirements: "Different" }, [], key))).status).toBe(409);
+    expect((await handle(requestFor(fields))).status).toBe(200);
+    expect(listKitchenEnquiries(env)).toHaveLength(2);
+  });
+
+  it("retries with one provider key, prevents concurrent sends and records provider acceptance", async () => {
+    const { directory, env, handle } = setup();
+    vi.stubEnv("RESEND_API_KEY", "synthetic-key");
+    vi.stubEnv("ENQUIRY_FROM_EMAIL", "test@example.com");
+    vi.stubEnv("ENQUIRY_TO_EMAIL", "test@example.com");
+    await handle(requestFor({ ...fields, orientation: "mirrored" }));
+    const [{ id, reference }] = listKitchenEnquiries(env);
+    let time = Date.now();
+    const send = vi.fn<typeof import("@/lib/kitchen-enquiry-email").sendKitchenEnquiryEmail>()
+      .mockRejectedValueOnce(new Error("timed out"))
+      .mockResolvedValueOnce({ ok: true, id: "synthetic-provider-id" });
+    const options = { directory, now: () => time, send };
+    await Promise.all([deliverKitchenNotification(id, options), deliverKitchenNotification(id, options)]);
+    expect(send).toHaveBeenCalledTimes(1);
+    expect(getKitchenEnquiry(id, env)?.notificationStatus).toBe("retrying");
+    expect(await deliverKitchenNotification(id, options)).toBe(false);
+    time += 60_000;
+    await deliverKitchenNotification(id, options);
+    expect(send).toHaveBeenCalledTimes(2);
+    expect(send.mock.calls.map((call) => call[5])).toEqual([id, id]);
+    expect(renderKitchenEnquiryEmail(send.mock.calls[0][0], reference, 0).text).toContain("Request a mirrored layout");
+    expect(getKitchenEnquiry(id, env)?.notificationStatus).toBe("sent");
+    expect(await deliverKitchenNotification(id, options)).toBe(false);
+  });
+
+  it("keeps the enquiry when all notification attempts fail", async () => {
+    const { directory, env, handle } = setup();
+    vi.stubEnv("RESEND_API_KEY", "");
+    await handle(requestFor(fields));
+    const [{ id }] = listKitchenEnquiries(env);
+    let time = Date.now();
+    for (const delay of [0, 60_000, 300_000, 1_800_000, 7_200_000]) {
+      time += delay;
+      expect(await deliverKitchenNotification(id, { directory, now: () => time })).toBe(true);
+    }
+    expect(getKitchenEnquiry(id, env)?.notificationStatus).toBe("failed");
+    expect(await deliverKitchenNotification(id, { directory, now: () => time })).toBe(false);
   });
 
   it("rejects a photograph that only has a valid file signature", async () => {
+    const { env, handle } = setup();
     const truncated = new File([new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])], "broken.png");
-    const save = vi.fn();
-    const response = await handleKitchenEnquiry(requestFor(fields, [truncated]), {
-      flagEnabled: true, rateLimit: async () => ({ ok: true }), save,
-    });
-    expect(response.status).toBe(400);
-    expect(save).not.toHaveBeenCalled();
+    expect((await handle(requestFor(fields, [truncated]))).status).toBe(400);
+    expect(listKitchenEnquiries(env)).toHaveLength(0);
   });
 
   it("does not accept a quotation while the collection is unpublished", async () => {
-    const send = vi.fn();
-    const response = await handleKitchenEnquiry(requestFor(fields), {
-      flagEnabled: false,
-      rateLimit: async () => ({ ok: true }),
-      mailConfig: mail,
-      send,
-      save: vi.fn(),
-      remove: vi.fn(),
-    });
+    const response = await handleKitchenEnquiry(requestFor(fields), { flagEnabled: false });
     expect(response.status).toBe(404);
-    expect(send).not.toHaveBeenCalled();
-  });
-
-  it("removes a stored enquiry when email delivery fails", async () => {
-    const remove = vi.fn();
-    const response = await handleKitchenEnquiry(requestFor(fields), {
-      flagEnabled: true,
-      rateLimit: async () => ({ ok: true }),
-      mailConfig: mail,
-      save: () => ({ id: "11111111-1111-1111-1111-111111111111", reference: "OHK-261203-AB12" }),
-      send: async () => ({ ok: false as const }),
-      remove,
-    });
-    expect(response.status).toBe(502);
-    expect(remove).toHaveBeenCalledWith("11111111-1111-1111-1111-111111111111");
   });
 });

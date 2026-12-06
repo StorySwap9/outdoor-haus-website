@@ -10,6 +10,10 @@ export const KITCHEN_ENQUIRY_CATEGORY = "outdoor-kitchen-collection";
 
 export type KitchenEnquiryStatus = "new" | "in_review" | "closed";
 
+export type KitchenNotificationStatus = "pending" | "retrying" | "failed" | "sent" | "unknown";
+
+export class KitchenSubmissionConflict extends Error {}
+
 export type StoredPhoto = {
   id: string;
   contentType: string;
@@ -40,6 +44,7 @@ export type StoredKitchenEnquiry = {
   modifications: string[];
   notes: string;
   photos: StoredPhoto[];
+  notificationStatus: KitchenNotificationStatus;
 };
 
 export type NewKitchenPhoto = {
@@ -59,34 +64,31 @@ function dataDirectory(env: NodeJS.ProcessEnv = process.env) {
   return path.join(process.cwd(), "data", "kitchen-enquiries");
 }
 
-function migrationSql() {
-  const file = path.join(process.cwd(), "migrations", "001_kitchen_enquiries.sql");
-  return fs.readFileSync(file, "utf8");
-}
+const migrations = ["001_kitchen_enquiries", "002_kitchen_notifications"];
 
 export function openKitchenDatabase(directory = dataDirectory()) {
   fs.mkdirSync(directory, { recursive: true, mode: 0o700 });
-  fs.mkdirSync(path.join(directory, "photos"), { recursive: true, mode: 0o700 });
-  const database = new DatabaseSync(path.join(directory, "enquiries.sqlite"));
-  database.exec("PRAGMA foreign_keys = ON");
-  database.exec(
-    "CREATE TABLE IF NOT EXISTS schema_migrations (id TEXT PRIMARY KEY, applied_at TEXT NOT NULL)",
-  );
-  const applied = database.prepare("SELECT id FROM schema_migrations WHERE id = ?").get("001_kitchen_enquiries");
-  if (!applied) {
-    database.exec("BEGIN");
-    try {
-      database.exec(migrationSql());
-      database
-        .prepare("INSERT INTO schema_migrations (id, applied_at) VALUES (?, ?)")
-        .run("001_kitchen_enquiries", new Date().toISOString());
-      database.exec("COMMIT");
-    } catch (error) {
-      database.exec("ROLLBACK");
-      throw error;
+  const databasePath = path.join(directory, "enquiries.sqlite");
+  fs.closeSync(fs.openSync(databasePath, "a", 0o600));
+  const database = new DatabaseSync(databasePath);
+  try {
+    database.exec("PRAGMA busy_timeout = 5000; PRAGMA foreign_keys = ON");
+    database.exec("BEGIN IMMEDIATE");
+    database.exec("CREATE TABLE IF NOT EXISTS schema_migrations (id TEXT PRIMARY KEY, applied_at TEXT NOT NULL)");
+    const applied = database.prepare("SELECT id FROM schema_migrations WHERE id = ?");
+    const record = database.prepare("INSERT INTO schema_migrations (id, applied_at) VALUES (?, ?)");
+    for (const migration of migrations) {
+      if (applied.get(migration)) continue;
+      const file = path.join(process.cwd(), "migrations", `${migration}.sql`);
+      database.exec(fs.readFileSync(file, "utf8"));
+      record.run(migration, new Date().toISOString());
     }
+    database.exec("COMMIT");
+    return { database, directory };
+  } catch (error) {
+    database.close();
+    throw error;
   }
-  return { database, directory };
 }
 
 function referenceFor(now: Date) {
@@ -123,6 +125,7 @@ function rowToEnquiry(row: Record<string, unknown>, photos: StoredPhoto[]): Stor
     modifications: Array.isArray(modifications) ? modifications.map(String) : [],
     notes: String(row.internal_notes ?? ""),
     photos,
+    notificationStatus: (row.notification_status ?? "unknown") as KitchenNotificationStatus,
   };
 }
 
@@ -155,10 +158,11 @@ export function saveKitchenEnquiry(
   input: KitchenEnquiryInput,
   photos: NewKitchenPhoto[],
   env: NodeJS.ProcessEnv = process.env,
+  submission?: { key: string; fingerprint: string },
 ) {
   const model = getKitchenModel(input.model);
   if (!model) throw new Error("unknown_model");
-  const { database, directory } = openKitchenDatabase(dataDirectory(env));
+  const { database } = openKitchenDatabase(dataDirectory(env));
   const id = randomUUID();
   const now = new Date();
   const summary = nominalDimensionCopy(model);
@@ -173,8 +177,19 @@ export function saveKitchenEnquiry(
     ) VALUES (?, ?, ?, ?, 'new', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '')`,
   );
 
-  const written: string[] = [];
   try {
+    database.exec("BEGIN IMMEDIATE");
+    if (submission) {
+      const previous = database.prepare(
+        `SELECT e.id, e.reference, s.fingerprint FROM kitchen_enquiry_submissions s
+         JOIN kitchen_enquiries e ON e.id = s.enquiry_id WHERE s.submission_key = ?`,
+      ).get(submission.key);
+      if (previous) {
+        if (previous.fingerprint !== submission.fingerprint) throw new KitchenSubmissionConflict();
+        database.exec("COMMIT");
+        return { id: String(previous.id), reference: String(previous.reference) };
+      }
+    }
     for (let attempt = 0; attempt < 5; attempt += 1) {
       try {
         insert.run(
@@ -208,50 +223,35 @@ export function saveKitchenEnquiry(
     }
 
     const insertPhoto = database.prepare(
-      "INSERT INTO kitchen_enquiry_photos (id, enquiry_id, stored_name, content_type, size_bytes) VALUES (?, ?, ?, ?, ?)",
+      `INSERT INTO kitchen_enquiry_photos (id, enquiry_id, stored_name, content_type, size_bytes, image_bytes)
+       VALUES (?, ?, ?, ?, ?, ?)`,
     );
-    photos.forEach((photo) => {
+    for (const photo of photos) {
       const photoId = randomUUID();
-      const storedName = `${photoId}.${extensionFor[photo.contentType]}`;
-      const filePath = path.join(directory, "photos", storedName);
-      fs.writeFileSync(filePath, photo.bytes, { flag: "wx", mode: 0o600 });
-      written.push(filePath);
-      insertPhoto.run(photoId, id, storedName, photo.contentType, photo.bytes.byteLength);
-    });
-  } catch (error) {
-    database.prepare("DELETE FROM kitchen_enquiry_photos WHERE enquiry_id = ?").run(id);
-    database.prepare("DELETE FROM kitchen_enquiries WHERE id = ?").run(id);
-    for (const filePath of written) fs.rmSync(filePath, { force: true });
-    throw error;
-  } finally {
-    database.close();
-  }
-
-  return { id, reference };
-}
-
-export function deleteKitchenEnquiry(id: string, env: NodeJS.ProcessEnv = process.env) {
-  const { database, directory } = openKitchenDatabase(dataDirectory(env));
-  try {
-    const rows = database
-      .prepare("SELECT stored_name FROM kitchen_enquiry_photos WHERE enquiry_id = ?")
-      .all(id) as Record<string, unknown>[];
-    database.prepare("DELETE FROM kitchen_enquiry_photos WHERE enquiry_id = ?").run(id);
-    database.prepare("DELETE FROM kitchen_enquiries WHERE id = ?").run(id);
-    for (const row of rows) {
-      const storedName = path.basename(String(row.stored_name));
-      fs.rmSync(path.join(directory, "photos", storedName), { force: true });
+      insertPhoto.run(photoId, id, `${photoId}.${extensionFor[photo.contentType]}`,
+        photo.contentType, photo.bytes.byteLength, photo.bytes);
     }
+    if (submission) {
+      database.prepare("INSERT INTO kitchen_enquiry_submissions VALUES (?, ?, ?)")
+        .run(submission.key, submission.fingerprint, id);
+      database.prepare("INSERT INTO kitchen_enquiry_notifications (enquiry_id, payload, due_at) VALUES (?, ?, ?)")
+        .run(id, JSON.stringify(input), now.getTime());
+    }
+    database.exec("COMMIT");
+    return { id, reference };
   } finally {
     database.close();
   }
 }
+
+const enquirySelect = `SELECT e.*, n.status AS notification_status FROM kitchen_enquiries e
+  LEFT JOIN kitchen_enquiry_notifications n ON n.enquiry_id = e.id`;
 
 export function listKitchenEnquiries(env: NodeJS.ProcessEnv = process.env) {
   const { database } = openKitchenDatabase(dataDirectory(env));
   try {
     const rows = database
-      .prepare("SELECT * FROM kitchen_enquiries ORDER BY created_at DESC")
+      .prepare(`${enquirySelect} ORDER BY e.created_at DESC`)
       .all() as Record<string, unknown>[];
     return rows.map((row) => rowToEnquiry(row, photosFor(database, String(row.id))));
   } finally {
@@ -262,7 +262,7 @@ export function listKitchenEnquiries(env: NodeJS.ProcessEnv = process.env) {
 export function getKitchenEnquiry(id: string, env: NodeJS.ProcessEnv = process.env) {
   const { database } = openKitchenDatabase(dataDirectory(env));
   try {
-    const row = database.prepare("SELECT * FROM kitchen_enquiries WHERE id = ?").get(id) as
+    const row = database.prepare(`${enquirySelect} WHERE e.id = ?`).get(id) as
       | Record<string, unknown>
       | undefined;
     if (!row) return null;
@@ -295,10 +295,13 @@ export function readKitchenPhoto(enquiryId: string, photoId: string, env: NodeJS
   try {
     const row = database
       .prepare(
-        "SELECT stored_name, content_type FROM kitchen_enquiry_photos WHERE id = ? AND enquiry_id = ?",
+        "SELECT stored_name, content_type, image_bytes FROM kitchen_enquiry_photos WHERE id = ? AND enquiry_id = ?",
       )
       .get(photoId, enquiryId) as Record<string, unknown> | undefined;
     if (!row) return null;
+    if (row.image_bytes instanceof Uint8Array) {
+      return { bytes: row.image_bytes, contentType: String(row.content_type) };
+    }
     const storedName = path.basename(String(row.stored_name));
     const filePath = path.join(directory, "photos", storedName);
     if (!filePath.startsWith(path.join(directory, "photos"))) return null;

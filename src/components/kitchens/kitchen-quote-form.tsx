@@ -24,8 +24,8 @@ function messageFor(payload: { error?: string; detail?: string }) {
   if (payload.error === "rate_limited") {
     return "Too many enquiries were sent from this network. Please wait and try again.";
   }
-  if (payload.error === "delivery") {
-    return "We could not send your quotation request. Please try again shortly.";
+  if (payload.error === "submission_conflict") {
+    return "An earlier request was saved. Submit again if you want to send these updated details as a separate request.";
   }
   return "We could not send your quotation request. Please try again shortly.";
 }
@@ -36,6 +36,7 @@ export function KitchenQuoteForm({ configuration }: { configuration: KitchenConf
   const [reference, setReference] = useState<string | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
   const submitting = useRef(false);
+  const submissionKey = useRef<string | null>(null);
   const successRef = useRef<HTMLParagraphElement>(null);
   const whatsappHref = kitchenWhatsAppHref(summarizeKitchen(configuration));
 
@@ -98,12 +99,17 @@ export function KitchenQuoteForm({ configuration }: { configuration: KitchenConf
     for (const file of files) body.append("photographs", file);
 
     try {
-      const response = await fetch("/api/kitchen-enquiry", { method: "POST", body });
+      submissionKey.current ??= crypto.randomUUID();
+      const response = await fetch("/api/kitchen-enquiry", {
+        method: "POST",
+        headers: { "idempotency-key": submissionKey.current },
+        body,
+      });
       const payload = (await response.json()) as { ok?: boolean; error?: string; detail?: string; reference?: string; fields?: Record<string, string> };
       if (response.ok && payload.ok) {
         if (payload.reference) setReference(payload.reference);
         else setReference("");
-        trackKitchenEvent("submit_kitchen_enquiry", {
+        if (payload.reference) trackKitchenEvent("submit_kitchen_enquiry", {
           kitchen_model: parsed.data.model,
           cabinet_finish: parsed.data.cabinet,
           countertop_finish: parsed.data.countertop,
@@ -114,6 +120,7 @@ export function KitchenQuoteForm({ configuration }: { configuration: KitchenConf
         requestAnimationFrame(() => successRef.current?.focus());
         return;
       }
+      if (response.status === 409) submissionKey.current = null;
       if (payload.fields) setErrors(payload.fields);
       setFormError(messageFor(payload));
     } catch {

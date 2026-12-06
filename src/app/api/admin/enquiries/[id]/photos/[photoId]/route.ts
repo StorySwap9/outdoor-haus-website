@@ -17,7 +17,7 @@ export async function GET(request: Request, context: { params: Promise<{ id: str
     return new Response(null, { status: 404, headers: { "cache-control": "no-store" } });
   }
 
-  return new Response(photo.bytes, {
+  return new Response(new Uint8Array(photo.bytes), {
     headers: {
       "content-type": photo.contentType,
       "cache-control": "private, no-store",

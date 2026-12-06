@@ -44,7 +44,7 @@ describe("kitchen enquiry store", () => {
     expect(record?.orientation).toBe("standard");
     expect(record?.modifications).toEqual(["Additional drawers", "Request a mirrored layout"]);
     expect(record?.photos).toHaveLength(1);
-    expect(fs.existsSync(path.join(directory, "photos"))).toBe(true);
+    expect(fs.statSync(path.join(directory, "enquiries.sqlite")).mode & 0o777).toBe(0o600);
     updateKitchenEnquiry(saved.id, { status: "in_review", notes: "Call after 4." }, env);
     expect(getKitchenEnquiry(saved.id, env)?.notes).toBe("Call after 4.");
     expect(getKitchenEnquiry(saved.id, env)?.status).toBe("in_review");

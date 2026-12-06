@@ -69,14 +69,9 @@ export type KitchenMailClient = {
       html: string;
       text: string;
       attachments?: { filename: string; content: Buffer }[];
-    }) => Promise<SendResult>;
+    }, options?: { idempotencyKey: string; signal: AbortSignal }) => Promise<SendResult>;
   };
 };
-
-function diagnostic(message: string, secret: string) {
-  const redacted = secret ? message.split(secret).join("[redacted]") : message;
-  return redacted.slice(0, 300);
-}
 
 export async function sendKitchenEnquiryEmail(
   enquiry: KitchenEnquiryInput,
@@ -84,6 +79,7 @@ export async function sendKitchenEnquiryEmail(
   photos: NewKitchenPhoto[],
   config: EnquiryMailConfig,
   client?: KitchenMailClient,
+  notificationId?: string,
 ) {
   const resend = client ?? new Resend(config.apiKey);
   const message = renderKitchenEnquiryEmail(enquiry, reference, photos.length);
@@ -99,13 +95,11 @@ export async function sendKitchenEnquiryEmail(
     html: message.html,
     text: message.text,
     ...(attachments.length > 0 ? { attachments } : {}),
-  });
+  }, notificationId ? { idempotencyKey: `kitchen-enquiry/${notificationId}`, signal: AbortSignal.timeout(10_000) } : undefined);
 
   if (error || !data?.id) {
     console.error("[kitchen-enquiry] delivery_failed", {
-      name: error?.name ?? "missing_id",
       statusCode: error?.statusCode ?? null,
-      message: diagnostic(error?.message ?? "Resend did not return an email id.", config.apiKey),
     });
     return { ok: false as const };
   }

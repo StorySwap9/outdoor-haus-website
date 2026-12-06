@@ -1,3 +1,4 @@
+import { notificationLabel } from "@/lib/kitchen-notifications";
 import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -48,6 +49,7 @@ async function AdminEnquiryDetail({ params }: { params: Promise<{ id: string }> 
   const rows = [
     ["Category", "Outdoor Kitchen Collection"],
     ["Reference", enquiry.reference],
+    ["Email notification", notificationLabel[enquiry.notificationStatus]],
     ["Received", dateFormat.format(new Date(enquiry.createdAt))],
     ["Name", enquiry.name],
     ["Mobile", enquiry.phone],

@@ -1,3 +1,4 @@
+import { notificationLabel } from "@/lib/kitchen-notifications";
 import { Suspense } from "react";
 import Link from "next/link";
 import { currentAdmin } from "@/lib/admin-guard";
@@ -107,7 +108,7 @@ async function AdminEnquiryList({
             <caption className="sr-only">Outdoor kitchen quotation requests</caption>
             <thead>
               <tr className="border-b border-charcoal/15">
-                {["Reference", "Received", "Customer", "Kitchen", "Status"].map((heading) => (
+                {["Reference", "Received", "Customer", "Kitchen", "Status", "Email notification"].map((heading) => (
                   <th key={heading} scope="col" className="py-3 pr-4 text-sm font-medium text-charcoal">
                     {heading}
                   </th>
@@ -128,6 +129,7 @@ async function AdminEnquiryList({
                     {enquiry.modelName} ({enquiry.modelCode})
                   </td>
                   <td className="py-4 pr-4 text-base text-charcoal">{statusLabel[enquiry.status]}</td>
+                  <td className="py-4 pr-4 text-base text-charcoal">{notificationLabel[enquiry.notificationStatus]}</td>
                 </tr>
               ))}
             </tbody>

@@ -1,32 +1,24 @@
+import { createHash } from "node:crypto";
+import { after } from "next/server";
 import sharp from "sharp";
 import { isHoneypotSubmission } from "@/lib/enquiry-schema";
-import { readEnquiryMailConfig, type EnquiryMailConfig } from "@/lib/enquiry-mail-config";
-import { sendKitchenEnquiryEmail, type KitchenMailClient } from "@/lib/kitchen-enquiry-email";
+import { deliverKitchenNotification } from "@/lib/kitchen-notifications";
 import {
   kitchenEnquiryFieldErrors,
   kitchenEnquirySchema,
   MAX_KITCHEN_PHOTO_BYTES,
   MAX_KITCHEN_PHOTOS,
   sniffImageType,
-  type KitchenEnquiryInput,
 } from "@/lib/kitchen-enquiry-schema";
 import { isKitchenCollectionEnabled } from "@/lib/kitchen-flag";
-import { deleteKitchenEnquiry, saveKitchenEnquiry, type NewKitchenPhoto } from "@/lib/kitchen-store";
+import { KitchenSubmissionConflict, saveKitchenEnquiry, type NewKitchenPhoto } from "@/lib/kitchen-store";
 import { limitEnquiry, type RateLimitResult } from "@/lib/rate-limit";
 
 type KitchenEnquiryDeps = {
   flagEnabled?: boolean;
   rateLimit: (request: Request) => Promise<RateLimitResult>;
-  mailConfig: EnquiryMailConfig | null;
-  send: (
-    enquiry: KitchenEnquiryInput,
-    reference: string,
-    photos: NewKitchenPhoto[],
-    config: EnquiryMailConfig,
-    client?: KitchenMailClient,
-  ) => Promise<{ ok: true; id: string } | { ok: false }>;
-  save: (enquiry: KitchenEnquiryInput, photos: NewKitchenPhoto[]) => { id: string; reference: string };
-  remove: (id: string) => void;
+  save: typeof saveKitchenEnquiry;
+  schedule: (id: string) => void;
 };
 
 function json(status: number, body: unknown, headers?: HeadersInit) {
@@ -124,6 +116,12 @@ export async function handleKitchenEnquiry(request: Request, deps: Partial<Kitch
     return json(400, { ok: false, error: "validation", fields: { photographs: "Attach up to 4 photographs." } });
   }
 
+  const key = request.headers.get("idempotency-key") ?? "";
+  if (!/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/.test(key)) {
+    return json(400, { ok: false, error: "invalid_submission_key" });
+  }
+
+  const fingerprint = createHash("sha256").update(JSON.stringify(parsed.data));
   const photos: NewKitchenPhoto[] = [];
   for (const file of files) {
     if (file.size > MAX_KITCHEN_PHOTO_BYTES) {
@@ -134,6 +132,7 @@ export async function handleKitchenEnquiry(request: Request, deps: Partial<Kitch
       });
     }
     const bytes = new Uint8Array(await file.arrayBuffer());
+    fingerprint.update(createHash("sha256").update(bytes).digest());
     const contentType = sniffImageType(bytes);
     if (!contentType) {
       return json(400, {
@@ -157,31 +156,25 @@ export async function handleKitchenEnquiry(request: Request, deps: Partial<Kitch
     }
   }
 
-  const mailConfig = Object.prototype.hasOwnProperty.call(deps, "mailConfig")
-    ? (deps.mailConfig ?? null)
-    : readEnquiryMailConfig();
-  if (!mailConfig) {
-    console.error("[kitchen-enquiry] email_not_configured");
-    return json(503, { ok: false, error: "not_configured", detail: "email" });
-  }
-
   let saved: { id: string; reference: string };
   try {
-    saved = (deps.save ?? saveKitchenEnquiry)(parsed.data, photos);
+    saved = (deps.save ?? saveKitchenEnquiry)(parsed.data, photos, process.env, {
+      key, fingerprint: fingerprint.digest("hex"),
+    });
   } catch (error) {
-    console.error("[kitchen-enquiry] store_failed", error instanceof Error ? error.name : "error");
+    if (error instanceof KitchenSubmissionConflict) {
+      return json(409, { ok: false, error: "submission_conflict" });
+    }
+    console.error("[kitchen-enquiry] store_failed");
     return json(503, { ok: false, error: "unavailable" });
   }
 
-  const result = await (deps.send ?? sendKitchenEnquiryEmail)(parsed.data, saved.reference, photos, mailConfig);
-  if (!result.ok) {
-    try {
-      (deps.remove ?? deleteKitchenEnquiry)(saved.id);
-    } catch (error) {
-      console.error("[kitchen-enquiry] cleanup_failed", error instanceof Error ? error.name : "error");
-    }
-    return json(502, { ok: false, error: "delivery" });
+  try {
+    const schedule = deps.schedule ?? ((id: string) => after(() => deliverKitchenNotification(id)));
+    schedule(saved.id);
+  } catch {
+    // The scheduled worker also processes pending notifications.
+    console.error("[kitchen-enquiry] notification_schedule_failed");
   }
-
   return json(200, { ok: true, reference: saved.reference });
 }
