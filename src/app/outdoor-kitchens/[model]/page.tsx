@@ -90,7 +90,7 @@ export default async function KitchenModelPage({ params }: PageProps) {
     <KitchenShell dockMobileWhatsApp>
       <TrackKitchenView event="view_kitchen_model" model={model.id} />
       <Breadcrumbs items={[{ href: "/", label: "Home" }, { href: "/outdoor-kitchens", label: "Kitchen Collection" }, { label: model.name }]} />
-      <section aria-labelledby="model-heading" className={`${container} grid gap-6 pb-12 pt-7 lg:grid-cols-[minmax(0,1.9fr)_minmax(0,1fr)] lg:items-center lg:gap-12 lg:pb-16`}>
+      <section aria-labelledby="model-heading" className={`${container} grid gap-6 pb-12 pt-7 lg:grid-cols-[minmax(0,2.15fr)_minmax(0,1fr)] lg:items-center lg:gap-9 lg:pb-16`}>
         <div className="min-w-0 lg:order-2">
           <p className="text-xs uppercase tracking-[0.22em]">{model.code} · {model.configuration}</p>
           <h1 id="model-heading" className="mt-3 font-serif text-[clamp(3.25rem,5.5vw,6.5rem)] leading-[0.88] tracking-tight">{model.name}</h1>
@@ -101,7 +101,7 @@ export default async function KitchenModelPage({ params }: PageProps) {
             <Link href={`${configure}&step=quote`} className={lineButton}>Request a Quote</Link>
           </div>
         </div>
-        <div className="min-w-0 lg:order-1"><KitchenGallery selection={selection} photographs={photographs} allowZoom /></div>
+        <div className="min-w-0 lg:order-1"><KitchenGallery selection={selection} photographs={photographs} /></div>
       </section>
       <section aria-labelledby="equipment-heading" className="bg-[#e5ddcf] py-10 lg:py-14">
         <div className={container}>

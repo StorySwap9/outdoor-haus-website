@@ -8,17 +8,9 @@ The manifest marks these files as pending review. The configurator preloads resp
 
 ## Missing kitchen renders
 
-The standard-orientation preview supports 243 combinations, with 27 supplied and 216 awaiting files. The following rows account for every missing key without listing each permutation individually.
+The configurator shows standard-orientation perspective renders only. It uses the closest available perspective for equipment combinations without dedicated photographs and identifies differences below the image. Requests for mirrored layouts are recorded for quotation and technical review.
 
-| View | Orientation | Scope | Missing |
-| --- | --- | --- | ---: |
-| Perspective | Standard | All three models, every finish and BBQ combination except the 27 supplied keys above | 54 |
-| Front elevation | Standard | All models × cabinet finishes × countertop finishes × BBQ tiers | 81 |
-| Plan | Standard | All models × cabinet finishes × countertop finishes × BBQ tiers | 81 |
-
-Supply additional variants at `public/kitchens/{model}/{cabinet}/{countertop}/{equipment}/{orientation}/{view}.webp`. The manifest also accepts JPG and PNG. Model IDs are `essential`, `signature`, `entertainer`. Cabinet IDs are `signature-olive`, `desert-sand`, `charcoal`. Countertop IDs are `limestone`, `travertine`, `dark-stone`. Other IDs are `standard|professional|reserve` for equipment, `standard|mirrored` for orientation, and `perspective|elevation|plan` for view.
-
-Prioritize the standard model elevations and plans. The configurator displays the standard orientation. Requests for mirrored layouts are recorded for quotation and technical review. In the absence of that view it uses an illustrative layout schematic. Engineering and installation details remain subject to review.
+For future asset additions, the manifest can also discover files at `public/kitchens/{model}/{cabinet}/{countertop}/{equipment}/{orientation}/{view}.webp`. The drawing components and elevation and plan asset support remain in the codebase for future use.
 
 ## Manufacturer BBQ imagery
 
