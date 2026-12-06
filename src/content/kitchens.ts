@@ -79,16 +79,19 @@ export const barbecueEquipment = [
   {
     id: "standard",
     tier: "Standard",
+    sku: "BI32PSS",
     name: "Napoleon 500 Series 32-inch",
   },
   {
     id: "professional",
     tier: "Professional",
+    sku: "BIG32RBPSS-1",
     name: "Napoleon 700 Series 32-inch Stainless Steel",
   },
   {
     id: "reserve",
     tier: "Reserve",
+    sku: "BIG32RBPMK-1",
     name: "Napoleon 700 Series 32-inch Matte Black",
   },
 ] as const;

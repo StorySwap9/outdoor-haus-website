@@ -21,17 +21,22 @@ Supply additional variants at `public/kitchens/{model}/{cabinet}/{countertop}/{e
 
 Prioritize the default finishes in mirrored orientation and the standard model elevations and plans. Supply separately rendered mirrored assets with readable appliance marks. The configurator uses the closest approved same-model, same-orientation reference and identifies differing options. In the absence of that view it uses an illustrative layout schematic. Engineering and installation details remain subject to review.
 
-## Missing sample assets
+## Manufacturer BBQ imagery
+
+The following closed-lid front product images are the official lead images linked from the Napoleon product pages. The files use the same 416 × 320 transparent WebP canvas and preserve the original product proportions.
+
+| Tier and confirmed SKU | Asset | Manufacturer source |
+| --- | --- | --- |
+| Standard · BI32PSS | `public/kitchens/appliances/bbq-standard.webp` | [Napoleon PNG](https://www.napoleon.com/sites/default/files/products/Built-in-BI32-Grill-Str-Closed-400_a9557436.png) |
+| Professional · BIG32RBPSS-1 | `public/kitchens/appliances/bbq-professional.webp` | [Napoleon PNG](https://www.napoleon.com/sites/default/files/products/Web_400px-BIG32RB-Grillhead-Str-Closed-KnobsOn_83c76eb1.png) |
+| Reserve · BIG32RBPMK-1 | `public/kitchens/appliances/bbq-reserve.webp` | [Napoleon PNG](https://www.napoleon.com/sites/default/files/products/BIG32RBPMK-1-Web-Thumb-400-01-Graphic_PNG_Raster-BIG32RBPMK-1_Prod-Str2_02eb05ed.png) |
+
+## Missing countertop samples
 
 | File | Approved source required |
 | --- | --- |
-| `public/kitchens/appliances/standard.webp` | Napoleon 500 Series 32-inch |
-| `public/kitchens/appliances/professional.webp` | Napoleon 700 Series 32-inch Stainless Steel |
-| `public/kitchens/appliances/reserve.webp` | Napoleon 700 Series 32-inch Matte Black |
 | `public/kitchens/materials/limestone.webp` | Limestone Effect material sample |
 | `public/kitchens/materials/travertine.webp` | Travertine Effect material sample |
 | `public/kitchens/materials/dark-stone.webp` | Dark Stone material sample |
 
-Use consistent product angles and backgrounds for the appliance thumbnails and evenly lit, square samples for worktop textures. Existing indicative swatches and equipment names are displayed until approved assets are supplied.
-
-Confirm the manufacturer SKU for each BBQ tier before adding its official product image to the corresponding path above. The configurator displays a pending image tile until the approved file exists. An available image can be enlarged without changing the equipment selection.
+Supply evenly lit, square samples for the worktops. Existing indicative swatches are displayed until the approved textures are supplied.

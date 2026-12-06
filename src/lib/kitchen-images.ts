@@ -84,9 +84,9 @@ export function listKitchenPhotographs(publicRoot = path.join(process.cwd(), "pu
 }
 
 
-// Add approved manufacturer thumbnails as {equipmentId}.webp in this directory.
+// Add approved manufacturer thumbnails as bbq-{equipmentId}.webp in this directory.
 export function approvedApplianceThumbnail(equipment: EquipmentId) {
-  const src = `/kitchens/appliances/${equipment}.webp`;
+  const src = `/kitchens/appliances/bbq-${equipment}.webp`;
   const file = path.join(process.cwd(), "public", src.slice(1));
   return fs.existsSync(/*turbopackIgnore: true*/ file) ? src : null;
 }
