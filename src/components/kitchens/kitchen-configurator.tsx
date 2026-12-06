@@ -1,20 +1,22 @@
 "use client";
 
 import Image from "next/image";
+import dynamic from "next/dynamic";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import {
   cabinetFinishes, countertopFinishes,
   getKitchenModel, kitchenModels, nominalDimensionCopy,
 } from "@/content/kitchens";
-import { BBQEquipmentCards } from "@/components/kitchens/bbq-equipment-cards";
 import { KitchenGallery } from "@/components/kitchens/kitchen-gallery";
-import { KitchenQuoteForm } from "@/components/kitchens/kitchen-quote-form";
 import {
   KITCHEN_CONFIG_STORAGE_KEY, defaultKitchenConfiguration, kitchenSharePath,
   modificationCatalog, parseKitchenConfiguration, standardKitchenLayout, summarizeKitchen, type KitchenConfiguration,
 } from "@/lib/kitchen-configuration";
 import { trackKitchenEvent } from "@/lib/analytics";
 import { resolveKitchenVisual, type KitchenPhotograph } from "@/lib/kitchen-visual";
+
+const BBQEquipmentCards = dynamic(() => import("./bbq-equipment-cards").then((module) => module.BBQEquipmentCards));
+const KitchenQuoteForm = dynamic(() => import("./kitchen-quote-form").then((module) => module.KitchenQuoteForm));
 
 const button = "inline-flex min-h-11 items-center justify-center bg-charcoal px-5 py-2 text-sm font-medium text-sand hover:bg-[#4d5646]";
 const steps = ["Kitchen", "Cabinet finish", "Countertop", "BBQ equipment", "Customization"] as const;
@@ -171,7 +173,7 @@ export function KitchenConfigurator({ initial, startAtQuote, photographs, applia
             className="flex min-h-12 w-full items-center justify-between gap-4 text-left">
             <span className="font-medium">{label}</span><span aria-hidden="true">{section === index ? "−" : "+"}</span>
           </button></h3>
-          <div id={`kitchen-option-${index}`} hidden={section !== index} className="pb-5">{groups[index]}</div>
+          <div id={`kitchen-option-${index}`} hidden={section !== index} className="pb-5">{section === index ? groups[index] : null}</div>
         </div>)}
         <section aria-labelledby="summary-heading" className="mt-6 bg-[#e5ddcf] p-4 sm:p-6">
           <h2 id="summary-heading" className="font-serif text-3xl">Configuration summary</h2>
