@@ -33,7 +33,7 @@ export type KitchenSelection = {
 };
 
 export type KitchenVisual =
-  | { kind: "photograph"; src: string; exact: boolean; alt: string; notice: string }
+  | { kind: "photograph"; src: string; exact: boolean; alt: string; notice: string; standardBBQNote?: string }
   | { kind: "schematic"; exact: false; alt: string; notice: string };
 
 const schematicNotice =
@@ -47,6 +47,7 @@ export function resolveKitchenVisual(
   selection: KitchenSelection,
   view: KitchenView,
   photographs: readonly KitchenPhotograph[] = [],
+  separateStandardBBQNote = false,
 ): KitchenVisual {
   const model = getKitchenModel(selection.model);
   const modelName = model ? `${model.name}, ${model.code}` : selection.model;
@@ -85,7 +86,10 @@ export function resolveKitchenVisual(
   if (best.photo.countertop !== selection.countertop) {
     differences.push(`a ${nameOf(countertopFinishes, best.photo.countertop)} countertop`);
   }
-  if (best.photo.equipment !== selection.equipment) {
+  const standardBBQNote = separateStandardBBQNote && best.photo.equipment === "standard" && selection.equipment !== "standard"
+    ? "Kitchen shown with standard BBQ. Your selected equipment will be included in your quotation."
+    : undefined;
+  if (best.photo.equipment !== selection.equipment && !standardBBQNote) {
     differences.push(`${nameOf(barbecueEquipment, best.photo.equipment)}`);
   }
 
@@ -93,10 +97,12 @@ export function resolveKitchenVisual(
     return {
       kind: "photograph",
       src: best.photo.src,
-      exact: true,
-      alt: `Reference image of ${modelName} in ${cabinetName}, with a ${countertopName} countertop and ${equipmentName}, ${selection.orientation} orientation, ${viewLabel}.`,
+      exact: !standardBBQNote,
+      standardBBQNote,
+      alt: `Reference image of ${modelName} in ${cabinetName}, with a ${countertopName} countertop and ${standardBBQNote ? nameOf(barbecueEquipment, "standard") : equipmentName}, ${selection.orientation} orientation, ${viewLabel}.`,
       notice: best.photo.reviewRequired ? "Reference render for this configuration, pending final review."
-        : "Approved reference image for this model, finish, countertop, equipment, and orientation.",
+        : standardBBQNote ? "Reference render for the selected materials."
+          : "Approved reference image for this model, finish, countertop, equipment, and orientation.",
     };
   }
 
@@ -105,6 +111,7 @@ export function resolveKitchenVisual(
     kind: "photograph",
     src: best.photo.src,
     exact: false,
+    standardBBQNote,
     alt: `${notice} ${modelName}, ${viewLabel}.`,
     notice,
   };

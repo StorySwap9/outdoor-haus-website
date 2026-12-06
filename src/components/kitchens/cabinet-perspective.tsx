@@ -61,6 +61,7 @@ export function CabinetPerspective({ selection, photographs, visual }: {
         {visual.src === frame.front.src ? visual.notice : failed === visual.src
           ? "The selected image couldn’t load. The previous reference is still shown."
           : "Showing the previous reference while the selected image loads."}
+        {visible.standardBBQNote && <span className="mt-1 block text-xs">{visible.standardBBQNote}</span>}
       </figcaption>
     </figure>
   );

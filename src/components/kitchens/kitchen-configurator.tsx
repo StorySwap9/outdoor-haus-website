@@ -3,9 +3,10 @@
 import Image from "next/image";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import {
-  barbecueEquipment, cabinetFinishes, countertopFinishes, equipmentNote,
+  cabinetFinishes, countertopFinishes,
   getKitchenModel, kitchenModels, nominalDimensionCopy,
 } from "@/content/kitchens";
+import { BBQEquipmentCards } from "@/components/kitchens/bbq-equipment-cards";
 import { KitchenGallery } from "@/components/kitchens/kitchen-gallery";
 import { KitchenQuoteForm } from "@/components/kitchens/kitchen-quote-form";
 import {
@@ -17,12 +18,6 @@ import { resolveKitchenVisual, type KitchenPhotograph } from "@/lib/kitchen-visu
 
 const button = "inline-flex min-h-11 items-center justify-center bg-charcoal px-5 py-2 text-sm font-medium text-sand hover:bg-[#4d5646]";
 const steps = ["Kitchen", "Cabinet finish", "Countertop", "BBQ equipment", "Orientation", "Customization"] as const;
-const barbecueDetail = {
-  standard: "The 32-inch built-in BBQ included in the standard configuration.",
-  professional: "A 32-inch 700 Series built-in BBQ in stainless steel.",
-  reserve: "A 32-inch 700 Series built-in BBQ with a matte black finish.",
-};
-
 function storedSnapshot() {
   try {
     return localStorage.getItem(KITCHEN_CONFIG_STORAGE_KEY) ?? sessionStorage.getItem(KITCHEN_CONFIG_STORAGE_KEY) ?? "";
@@ -136,9 +131,8 @@ export function KitchenConfigurator({ initial, startAtQuote, photographs, applia
     <div key="countertop"><ChoiceGroup name="countertop" value={config.countertop} tiles onChange={(value) => update({ countertop: value as KitchenConfiguration["countertop"] })}
       items={countertopFinishes.map((item) => ({ value: item.id, title: item.name, swatch: item.swatch, image: textures[item.id] ?? undefined }))} />
       <p className="mt-3 text-xs">Colour samples are indicative.</p></div>,
-    <div key="equipment"><ChoiceGroup name="equipment" value={config.equipment} onChange={(value) => update({ equipment: value as KitchenConfiguration["equipment"] })}
-      items={barbecueEquipment.map((item) => ({ value: item.id, title: item.tier, detail: item.name, description: barbecueDetail[item.id], image: appliances[item.id] ?? undefined }))} />
-      <p className="mt-3 text-xs leading-relaxed">{equipmentNote}</p></div>,
+    <BBQEquipmentCards key="equipment" selected={config.equipment} appliances={appliances}
+      onChange={(equipment) => update({ equipment })} />,
     <ChoiceGroup key="orientation" name="orientation" value={config.orientation} onChange={(value) => update({ orientation: value as KitchenConfiguration["orientation"] })}
       items={[{ value: "standard", title: "Standard layout" }, { value: "mirrored", title: "Mirrored layout" }]} />,
     <div key="custom" className="space-y-3">

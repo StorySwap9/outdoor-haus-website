@@ -27,12 +27,12 @@ export function KitchenGallery({
   const id = useId();
   const dialog = useRef<HTMLDialogElement>(null);
   const [zoomed, setZoomed] = useState(false);
-  const visual = resolveKitchenVisual(selection, view, photographs);
+  const visual = resolveKitchenVisual(selection, view, photographs, switchCabinetFinish);
 
   const artwork = visual.kind === "photograph" ? (
     <figure className="min-w-0">
       <KitchenRender src={visual.src} alt={visual.alt} sizes="(min-width: 1024px) 65vw, 100vw" />
-      <figcaption className="mt-2 text-sm leading-relaxed text-charcoal">{visual.notice}</figcaption>
+      <figcaption className="mt-2 text-sm leading-relaxed text-charcoal">{visual.notice}{visual.standardBBQNote && <span className="mt-1 block text-xs">{visual.standardBBQNote}</span>}</figcaption>
     </figure>
   ) : <KitchenDrawing selection={selection} view={view} notice={visual.notice} />;
 

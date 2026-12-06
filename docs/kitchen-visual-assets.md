@@ -33,3 +33,5 @@ Prioritize the default finishes in mirrored orientation and the standard model e
 | `public/kitchens/materials/dark-stone.webp` | Dark Stone material sample |
 
 Use consistent product angles and backgrounds for the appliance thumbnails and evenly lit, square samples for worktop textures. Existing indicative swatches and equipment names are displayed until approved assets are supplied.
+
+Confirm the manufacturer SKU for each BBQ tier before adding its official product image to the corresponding path above. The configurator displays a pending image tile until the approved file exists. An available image can be enlarged without changing the equipment selection.

@@ -62,6 +62,22 @@ describe("kitchen image manifest", () => {
     expect(fallback.notice).toContain("Signature Olive cabinet finish");
   });
 
+  it("discloses the standard BBQ reference on the configurator without claiming an equipment match", () => {
+    const standard: KitchenPhotograph = {
+      ...selection, orientation: "standard", equipment: "standard", view: "perspective",
+      src: "/kitchens/cabinet-finishes/OH-K01-essential-olive-limestone.webp",
+    };
+    const chosen = { ...standard, equipment: "reserve" } as const;
+    const visual = resolveKitchenVisual(chosen, "perspective", [standard], true);
+    expect(visual).toMatchObject({
+      kind: "photograph", exact: false,
+      standardBBQNote: "Kitchen shown with standard BBQ. Your selected equipment will be included in your quotation.",
+    });
+    expect(visual.alt).toContain("Napoleon 500 Series");
+    expect(visual.notice).not.toContain("Napoleon 500 Series");
+    expect(resolveKitchenVisual(standard, "perspective", [standard], true)).not.toHaveProperty("standardBBQNote", expect.any(String));
+  });
+
   it("marks a complete match as the approved photograph", () => {
     const exact: KitchenPhotograph = {
       ...selection,
