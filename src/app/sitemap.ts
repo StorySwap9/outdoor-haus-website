@@ -54,7 +54,7 @@ export function sitemapEntries(collectionPublic: boolean): MetadataRoute.Sitemap
 }
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const { articles } = await publicJournal();
+  const { articles } = await publicJournal().catch(() => ({ articles: [] }));
   return [
     ...sitemapEntries(isKitchenCollectionEnabled()),
     { url: `${site.url}/journal` },

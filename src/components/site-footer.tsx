@@ -5,12 +5,12 @@ import { getInstagramUrl, site } from "@/config/site";
 import { isKitchenCollectionEnabled } from "@/lib/kitchen-flag";
 import { siteNavigation } from "@/lib/navigation";
 
-export function SiteFooter() {
+export function SiteFooter({ reserveMobileQuoteBar = false }: { reserveMobileQuoteBar?: boolean } = {}) {
   const instagramUrl = getInstagramUrl();
   const items = siteNavigation(isKitchenCollectionEnabled());
 
   return (
-    <footer className="border-t border-charcoal/10 bg-sand">
+    <footer className={`border-t border-charcoal/10 bg-sand${reserveMobileQuoteBar ? " pb-[calc(4rem+env(safe-area-inset-bottom))] lg:pb-0" : ""}`}>
       <div className="mx-auto grid max-w-7xl gap-12 px-6 py-16 md:grid-cols-12 md:px-10 md:py-20">
         <div className="md:col-span-5">
           <Link href="/" className="font-serif text-3xl font-medium tracking-tight text-charcoal">

@@ -116,7 +116,7 @@ export default function KitchenCollectionPage() {
       <section aria-labelledby="collection-heading" className="relative bg-[#2e3029] text-[#fff6e9]">
         {hero && <div className="relative aspect-[2/1] lg:absolute lg:inset-0 lg:aspect-auto">
           <Image src={hero.src} alt={hero.alt} fill preload sizes="100vw" className="object-contain object-center" />
-          <div aria-hidden="true" className="absolute inset-0 hidden bg-[linear-gradient(115deg,rgba(15,16,12,0.66)_0%,rgba(15,16,12,0.29)_46%,transparent_74%)] lg:block" />
+          <div aria-hidden="true" className="absolute inset-0 hidden bg-[linear-gradient(115deg,rgba(15,16,12,0.74)_0%,rgba(15,16,12,0.56)_49%,transparent_80%)] lg:block" />
         </div>}
         <div className={`${container} relative pb-9 pt-7 lg:min-h-[clamp(32rem,50vw,52rem)] lg:pb-16 lg:pt-[clamp(3.5rem,5vw,6rem)]`}>
           <p className={eyebrow}>Outdoor Haus Kitchen Collection</p>

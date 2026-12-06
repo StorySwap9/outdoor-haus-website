@@ -74,7 +74,7 @@ async function ConfigureKitchen({
   };
 
   return (
-    <KitchenShell dockMobileWhatsApp>
+    <KitchenShell dockMobileWhatsApp reserveMobileQuoteBar>
       <Breadcrumbs
         items={[
           { href: "/", label: "Home" },
