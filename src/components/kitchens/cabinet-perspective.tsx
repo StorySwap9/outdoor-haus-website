@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import { useState } from "react";
-import { cabinetFinishes } from "@/content/kitchens";
+import { cabinetFinishes, countertopFinishes } from "@/content/kitchens";
 import { resolveKitchenVisual, type KitchenPhotograph, type KitchenSelection, type KitchenVisual } from "@/lib/kitchen-visual";
 
 type Reference = Extract<KitchenVisual, { kind: "photograph" }>;
@@ -24,8 +24,10 @@ export function CabinetPerspective({ selection, photographs, visual }: {
 
   const candidates = new Map<string, Reference>();
   for (const { id: cabinet } of cabinetFinishes) {
-    const candidate = resolveKitchenVisual({ ...selection, cabinet }, "perspective", photographs);
-    if (candidate.kind === "photograph") candidates.set(candidate.src, candidate);
+    for (const { id: countertop } of countertopFinishes) {
+      const candidate = resolveKitchenVisual({ ...selection, cabinet, countertop }, "perspective", photographs);
+      if (candidate.kind === "photograph") candidates.set(candidate.src, candidate);
+    }
   }
   candidates.set(frame.front.src, frame.front);
   if (frame.behind) candidates.set(frame.behind.src, frame.behind);

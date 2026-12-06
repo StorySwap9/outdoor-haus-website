@@ -1,24 +1,18 @@
 # Kitchen configurator visual asset manifest
 
-## Approved cabinet finish perspectives
+## Cabinet and countertop perspectives for review
 
-All nine supplied WebPs are checked in unchanged under `public/kitchens/cabinet-finishes/`. They show the Limestone Effect countertop, Standard BBQ and Standard orientation. The Olive renders are the defaults on the collection and product pages.
+The supplied [manifest](../src/content/kitchen-render-manifest.json) maps all 27 WebPs in `public/kitchens/cabinet-finishes/`. Each model has three cabinet finishes and three countertops in Standard orientation with the Standard BBQ. The Olive and Limestone renders remain the defaults on the collection and model pages.
 
-| Model | Signature Olive · included | Desert Sand · included | Charcoal · included |
-| --- | --- | --- | --- |
-| Essential | `OH-K01-essential-olive.webp` | `OH-K01-essential-sand.webp` | `OH-K01-essential-charcoal.webp` |
-| Signature | `OH-K02-signature-olive.webp` | `OH-K02-signature-sand.webp` | `OH-K02-signature-charcoal.webp` |
-| Entertainer | `OH-K03-entertainer-olive.webp` | `OH-K03-entertainer-sand.webp` | `OH-K03-entertainer-charcoal.webp` |
-
-Use WebP at approximately 1,600–1,900 px wide. The site requests responsive sizes and preloads the available finishes for the active model only. For other countertops, BBQs, orientations and views, use the variant paths below.
+The manifest marks these files as pending review. The configurator preloads responsive images for the active model and orientation, and displays a reference caption if the image differs from the requested configuration.
 
 ## Missing kitchen renders
 
-The full manifest supports 486 combinations, with 9 provided and 477 awaiting approved files. The following rows account for every missing key without listing each permutation individually.
+The full manifest supports 486 combinations, with 27 provided and 459 awaiting approved files. The following rows account for every missing key without listing each permutation individually.
 
 | View | Orientation | Scope | Missing |
 | --- | --- | --- | ---: |
-| Perspective | Standard | All three models, every finish and BBQ combination except the nine approved keys above | 72 |
+| Perspective | Standard | All three models, every finish and BBQ combination except the 27 supplied keys above | 54 |
 | Perspective | Mirrored | All models × cabinet finishes × countertop finishes × BBQ tiers | 81 |
 | Front elevation | Standard and mirrored | All models × cabinet finishes × countertop finishes × BBQ tiers | 162 |
 | Plan | Standard and mirrored | All models × cabinet finishes × countertop finishes × BBQ tiers | 162 |

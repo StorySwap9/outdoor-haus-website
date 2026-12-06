@@ -1,5 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
+import manifest from "@/content/kitchen-render-manifest.json";
 import {
   barbecueEquipment,
   type EquipmentId,
@@ -18,34 +19,24 @@ const extensionType = {
   webp: true,
 } as const;
 
-const cabinetPerspectives = {
-  essential: {
-    "signature-olive": "OH-K01-essential-olive.webp",
-    "desert-sand": "OH-K01-essential-sand.webp",
-    charcoal: "OH-K01-essential-charcoal.webp",
-  },
-  signature: {
-    "signature-olive": "OH-K02-signature-olive.webp",
-    "desert-sand": "OH-K02-signature-sand.webp",
-    charcoal: "OH-K02-signature-charcoal.webp",
-  },
-  entertainer: {
-    "signature-olive": "OH-K03-entertainer-olive.webp",
-    "desert-sand": "OH-K03-entertainer-sand.webp",
-    charcoal: "OH-K03-entertainer-charcoal.webp",
-  },
-} satisfies Record<KitchenPhotograph["model"], Record<KitchenPhotograph["cabinet"], string>>;
+const manifestModels = { "OH-K01": "essential", "OH-K02": "signature", "OH-K03": "entertainer" } as const;
+const manifestCabinets = { olive: "signature-olive", sand: "desert-sand", charcoal: "charcoal" } as const;
 
-function listCabinetPerspectives(publicRoot: string): KitchenPhotograph[] {
-  return kitchenModelIds.flatMap((model) => cabinetFinishes.flatMap(({ id: cabinet }) => {
-    const filename = cabinetPerspectives[model][cabinet];
-    if (!fs.existsSync(/*turbopackIgnore: true*/ path.join(publicRoot, "cabinet-finishes", filename))) return [];
+function listMaterialPerspectives(publicRoot: string): KitchenPhotograph[] {
+  return manifest.flatMap(({ model, cabinet, countertop, file, status }) => {
+    if (!Object.hasOwn(manifestModels, model) || !Object.hasOwn(manifestCabinets, cabinet)) return [];
+    const modelId = manifestModels[model as keyof typeof manifestModels];
+    const cabinetId = manifestCabinets[cabinet as keyof typeof manifestCabinets];
+    const countertopId = countertopFinishes.find(({ id }) => id === countertop)?.id;
+    if (!countertopId || file !== `${model}-${modelId}-${cabinet}-${countertopId}.webp`) return [];
+    if (!fs.existsSync(/*turbopackIgnore: true*/ path.join(publicRoot, "cabinet-finishes", file))) return [];
+
     return [{
-      model, cabinet,
-      countertop: "limestone", equipment: "standard", orientation: "standard", view: "perspective",
-      src: `/kitchens/cabinet-finishes/${filename}`,
+      model: modelId, cabinet: cabinetId, countertop: countertopId,
+      equipment: "standard", orientation: "standard", view: "perspective",
+      src: `/kitchens/cabinet-finishes/${file}`, reviewRequired: status === "review-required",
     }];
-  }));
+  });
 }
 
 /**
@@ -55,7 +46,7 @@ function listCabinetPerspectives(publicRoot: string): KitchenPhotograph[] {
  */
 export function listKitchenPhotographs(publicRoot = path.join(process.cwd(), "public", "kitchens")): KitchenPhotograph[] {
   if (!fs.existsSync(/*turbopackIgnore: true*/ publicRoot)) return [];
-  const photographs: KitchenPhotograph[] = listCabinetPerspectives(publicRoot);
+  const photographs: KitchenPhotograph[] = listMaterialPerspectives(publicRoot);
 
   const walk = (directory: string) => {
     for (const entry of fs.readdirSync(/*turbopackIgnore: true*/ directory, { withFileTypes: true })) {

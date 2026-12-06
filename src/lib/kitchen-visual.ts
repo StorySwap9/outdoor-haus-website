@@ -21,6 +21,7 @@ export type KitchenPhotograph = {
   orientation: OrientationId;
   view: KitchenView;
   src: string;
+  reviewRequired?: boolean;
 };
 
 export type KitchenSelection = {
@@ -94,7 +95,8 @@ export function resolveKitchenVisual(
       src: best.photo.src,
       exact: true,
       alt: `Reference image of ${modelName} in ${cabinetName}, with a ${countertopName} countertop and ${equipmentName}, ${selection.orientation} orientation, ${viewLabel}.`,
-      notice: "Approved reference image for this model, finish, countertop, equipment, and orientation.",
+      notice: best.photo.reviewRequired ? "Reference render for this configuration, pending final review."
+        : "Approved reference image for this model, finish, countertop, equipment, and orientation.",
     };
   }
 
