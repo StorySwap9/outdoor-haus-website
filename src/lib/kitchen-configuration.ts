@@ -50,6 +50,12 @@ function isListed<T extends string>(values: readonly T[], value: unknown): value
   return typeof value === "string" && values.includes(value as T);
 }
 
+export function standardKitchenLayout(orientation: OrientationId, modifications: readonly ModificationId[]) {
+  const requests = new Set(modifications);
+  if (orientation === "mirrored") requests.add("mirroredLayout");
+  return { orientation: "standard" as const, modifications: [...requests] };
+}
+
 export function parseKitchenConfiguration(input: unknown): KitchenConfiguration | null {
   if (!input || typeof input !== "object" || Array.isArray(input)) return null;
   const value = input as Record<string, unknown>;
@@ -61,14 +67,12 @@ export function parseKitchenConfiguration(input: unknown): KitchenConfiguration 
   if (!Array.isArray(value.modifications) || value.modifications.length > modificationIds.length) return null;
   if (!value.modifications.every((item) => isListed(modificationIds, item))) return null;
   if (typeof value.requirements !== "string" || value.requirements.length > 2000) return null;
-  const modifications = [...new Set(value.modifications)];
   return {
     model: value.model,
     cabinet: value.cabinet,
     countertop: value.countertop,
     equipment: value.equipment,
-    orientation: value.orientation,
-    modifications,
+    ...standardKitchenLayout(value.orientation, value.modifications),
     requirements: value.requirements,
   };
 }
@@ -81,7 +85,7 @@ export function summarizeKitchen(config: KitchenConfiguration): SummaryLine[] {
   const countertop = finishById(countertopFinishes, config.countertop);
   const equipment = finishById(barbecueEquipment, config.equipment);
   const dimensions = model ? nominalDimensionCopy(model).primary : "Nominal dimensions to be confirmed";
-  const requested = modificationLabels(config.modifications);
+  const requested = modificationLabels(standardKitchenLayout(config.orientation, config.modifications).modifications);
 
   return [
     { label: "Model", value: model ? `${model.name} (${model.code})` : config.model },
@@ -89,8 +93,7 @@ export function summarizeKitchen(config: KitchenConfiguration): SummaryLine[] {
     { label: "Cabinet finish", value: cabinet?.name ?? config.cabinet },
     { label: "Countertop finish", value: countertop?.name ?? config.countertop },
     { label: "BBQ equipment", value: equipment?.name ?? config.equipment },
-    { label: "Orientation", value: config.orientation === "mirrored" ? "Mirrored" : "Standard" },
-    { label: "Requested accessories", value: requested.length > 0 ? requested.join(", ") : "None requested" },
+    { label: "Requested modifications", value: requested.length > 0 ? requested.join(", ") : "None requested" },
     {
       label: "Additional requirements",
       value: config.requirements.trim() || "None stated",
@@ -136,7 +139,8 @@ export function readKitchenLink(query: Record<string, string | string[] | undefi
 }
 
 export function kitchenSharePath(config: KitchenConfiguration) {
-  const { model, cabinet, countertop, equipment, orientation, modifications } = config;
+  const { model, cabinet, countertop, equipment } = config;
+  const { orientation, modifications } = standardKitchenLayout(config.orientation, config.modifications);
   const query = new URLSearchParams({ model, cabinet, countertop, equipment, orientation, modifications: modifications.join(",") });
   return `/outdoor-kitchens/configure?${query}`;
 }

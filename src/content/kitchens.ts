@@ -11,6 +11,7 @@ export const modificationIds = [
   "alternativeAppliances",
   "removeAppliances",
   "additionalPreparationSpace",
+  "mirroredLayout",
   "other",
 ] as const;
 export const contactMethodIds = ["email", "phone", "whatsapp"] as const;
@@ -104,6 +105,8 @@ export const kitchenModifications = [
   { id: "alternativeAppliances", label: "Alternative appliances" },
   { id: "removeAppliances", label: "Removal of selected appliances" },
   { id: "additionalPreparationSpace", label: "Additional preparation space" },
+  { id: "mirroredLayout", label: "Request a mirrored layout",
+    description: "A mirrored layout can be accommodated to suit your outdoor space, subject to design and technical review." },
   { id: "other", label: "Other requirements" },
 ] as const;
 

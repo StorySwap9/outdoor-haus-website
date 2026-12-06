@@ -16,7 +16,7 @@ type KitchenQuery = Record<string, string | string[] | undefined>;
 const path = "/outdoor-kitchens/configure";
 const title = "Configure Your Outdoor Kitchen";
 const description =
-  "Configure an aluminum outdoor kitchen for a Dubai villa. Choose the model, finishes, barbecue, and orientation, then request a quotation.";
+  "Configure an aluminum outdoor kitchen for a Dubai villa. Choose the model, finishes and barbecue, then request a quotation.";
 
 export const instant = false;
 

@@ -2,6 +2,7 @@ import sharp from "sharp";
 import { describe, expect, it, vi } from "vitest";
 import { handleKitchenEnquiry } from "@/app/api/kitchen-enquiry/route";
 import type { EnquiryMailConfig } from "@/lib/enquiry-mail-config";
+import { renderKitchenEnquiryEmail } from "@/lib/kitchen-enquiry-email";
 import type { KitchenEnquiryInput } from "@/lib/kitchen-enquiry-schema";
 
 const mail: EnquiryMailConfig = {
@@ -58,6 +59,21 @@ describe("POST /api/kitchen-enquiry", () => {
     expect(JSON.stringify(body)).not.toContain("amina@");
     expect(JSON.stringify(body)).not.toContain(mail.apiKey);
     expect(send).toHaveBeenCalledOnce();
+  });
+
+  it("converts a legacy mirrored submission into a customization request and includes it in the email", async () => {
+    const save = vi.fn(() => ({ id: "11111111-1111-1111-1111-111111111111", reference: "OHK-TEST" }));
+    const send = vi.fn(async (quote: KitchenEnquiryInput) => {
+      expect(renderKitchenEnquiryEmail(quote, "OHK-TEST", 0).text).toContain("Requested modifications: Request a mirrored layout");
+      return { ok: true as const, id: "test" };
+    });
+    const response = await handleKitchenEnquiry(requestFor({ ...fields, orientation: "mirrored" }), {
+      flagEnabled: true, rateLimit: async () => ({ ok: true }), mailConfig: mail, save, send,
+    });
+    expect(response.status).toBe(200);
+    expect(save).toHaveBeenCalledWith(expect.objectContaining({
+      orientation: "standard", modifications: ["mirroredLayout"],
+    }), []);
   });
 
   it("rejects a photograph that only has a valid file signature", async () => {

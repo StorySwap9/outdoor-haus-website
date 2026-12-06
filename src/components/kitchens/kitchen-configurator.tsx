@@ -11,13 +11,13 @@ import { KitchenGallery } from "@/components/kitchens/kitchen-gallery";
 import { KitchenQuoteForm } from "@/components/kitchens/kitchen-quote-form";
 import {
   KITCHEN_CONFIG_STORAGE_KEY, defaultKitchenConfiguration, kitchenSharePath,
-  modificationCatalog, parseKitchenConfiguration, summarizeKitchen, type KitchenConfiguration,
+  modificationCatalog, parseKitchenConfiguration, standardKitchenLayout, summarizeKitchen, type KitchenConfiguration,
 } from "@/lib/kitchen-configuration";
 import { trackKitchenEvent } from "@/lib/analytics";
 import { resolveKitchenVisual, type KitchenPhotograph } from "@/lib/kitchen-visual";
 
 const button = "inline-flex min-h-11 items-center justify-center bg-charcoal px-5 py-2 text-sm font-medium text-sand hover:bg-[#4d5646]";
-const steps = ["Kitchen", "Cabinet finish", "Countertop", "BBQ equipment", "Orientation", "Customization"] as const;
+const steps = ["Kitchen", "Cabinet finish", "Countertop", "BBQ equipment", "Customization"] as const;
 function storedSnapshot() {
   try {
     return localStorage.getItem(KITCHEN_CONFIG_STORAGE_KEY) ?? sessionStorage.getItem(KITCHEN_CONFIG_STORAGE_KEY) ?? "";
@@ -39,7 +39,8 @@ export function KitchenConfigurator({ initial, startAtQuote, photographs, applia
     catch { return defaultKitchenConfiguration; }
   }, [persisted]);
   const [override, setOverride] = useState<KitchenConfiguration>();
-  const config = override ?? { ...base, ...initial };
+  const merged = { ...base, ...initial };
+  const config = override ?? { ...merged, ...standardKitchenLayout(merged.orientation, merged.modifications) };
   const [section, setSection] = useState<number | null>(initial.countertop ? 2 : initial.cabinet ? 1 : 0);
   const [showQuote, setShowQuote] = useState(startAtQuote);
   const [shareLink, setShareLink] = useState("");
@@ -133,14 +134,16 @@ export function KitchenConfigurator({ initial, startAtQuote, photographs, applia
       <p className="mt-3 text-xs">Colour samples are indicative.</p></div>,
     <BBQEquipmentCards key="equipment" selected={config.equipment} appliances={appliances}
       onChange={(equipment) => update({ equipment })} />,
-    <ChoiceGroup key="orientation" name="orientation" value={config.orientation} onChange={(value) => update({ orientation: value as KitchenConfiguration["orientation"] })}
-      items={[{ value: "standard", title: "Standard layout" }, { value: "mirrored", title: "Mirrored layout" }]} />,
     <div key="custom" className="space-y-3">
       <p className="text-sm">Tell us what you’d like to change. We’ll review it with your quotation.</p>
-      {modificationCatalog().map(({ id, label }) => <label key={id} className="flex min-h-8 items-center gap-3 text-sm">
-        <input type="checkbox" checked={config.modifications.includes(id)} onChange={(event) => update({
-          modifications: event.target.checked ? [...config.modifications, id] : config.modifications.filter((item) => item !== id),
-        })} />{label}
+      {modificationCatalog().map((item) => <label key={item.id} className="flex min-h-8 items-start gap-3 text-sm">
+        <input type="checkbox" className="mt-1 shrink-0" aria-label={item.label}
+          aria-describedby={"description" in item ? `modification-${item.id}-description` : undefined} checked={config.modifications.includes(item.id)} onChange={(event) => update({
+          modifications: event.target.checked ? [...config.modifications, item.id] : config.modifications.filter((id) => id !== item.id),
+        })} />
+        <span>{item.label}
+          {"description" in item && <span id={`modification-${item.id}-description`} className="mt-1 block text-xs leading-relaxed">{item.description}</span>}
+        </span>
       </label>)}
       {options.length > 0 && <p className="text-sm">{options.join(". ")}.</p>}
       <label className="block text-sm">Additional requirements

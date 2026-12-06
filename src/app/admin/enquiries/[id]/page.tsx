@@ -59,7 +59,7 @@ async function AdminEnquiryDetail({ params }: { params: Promise<{ id: string }> 
     ["Cabinet finish", cabinet],
     ["Countertop finish", countertop],
     ["BBQ equipment", equipment],
-    ["Orientation", enquiry.orientation === "mirrored" ? "Mirrored" : "Standard"],
+    ["Reference layout", enquiry.orientation === "mirrored" ? "Mirrored (legacy enquiry)" : "Standard"],
     ...(included?.length ? [["Included appliances", included.join(" · ")]] : []),
     ...(model?.upgrades.length ? [["Optional equipment", model.upgrades.join(" · ")]] : []),
     ["Requested modifications", enquiry.modifications.length > 0 ? enquiry.modifications.join(", ") : "None requested"],

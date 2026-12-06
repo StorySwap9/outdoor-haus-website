@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { standardKitchenLayout } from "@/lib/kitchen-configuration";
 import {
   cabinetFinishIds,
   contactMethodIds,
@@ -67,7 +68,7 @@ export const kitchenEnquirySchema = z.strictObject({
   orientation: z.enum(orientationIds),
   modifications: z.array(z.enum(modificationIds)).max(modificationIds.length).optional().default([]),
   oh_hp: z.string().max(500).optional().default(""),
-});
+}).transform((input) => ({ ...input, ...standardKitchenLayout(input.orientation, input.modifications) }));
 
 export type KitchenEnquiryInput = z.infer<typeof kitchenEnquirySchema>;
 

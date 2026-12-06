@@ -123,7 +123,7 @@ export default async function KitchenModelPage({ params }: PageProps) {
         </div>
         <div>
           <h2 className="font-serif text-4xl tracking-tight">Make it yours.</h2>
-          <p className="mt-4 text-sm leading-relaxed">Choose a cabinet finish, countertop, barbecue and orientation. Tell us about any changes when you request a quote.</p>
+          <p className="mt-4 text-sm leading-relaxed">Choose a cabinet finish, countertop and barbecue. Request a mirrored layout or other changes when you ask for a quote.</p>
           <ul className="mt-3 grid gap-2 text-sm">{model.upgrades.map((item) => <li key={item}>{item}</li>)}</ul>
           {dimensions.details.length > 0 && <p className="mt-4 text-sm">{dimensions.details.join(" ")}</p>}
           <p className="mt-3 text-xs leading-relaxed">{dimensionNote}</p>

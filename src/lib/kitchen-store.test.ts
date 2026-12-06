@@ -24,8 +24,8 @@ const enquiry = {
   cabinet: "desert-sand",
   countertop: "travertine",
   equipment: "reserve",
-  orientation: "mirrored",
-  modifications: ["additionalDrawers"],
+  orientation: "standard",
+  modifications: ["additionalDrawers", "mirroredLayout"],
   oh_hp: "",
 } satisfies KitchenEnquiryInput;
 
@@ -41,8 +41,8 @@ describe("kitchen enquiry store", () => {
     expect(record?.category).toBe("outdoor-kitchen-collection");
     expect(record?.modelCode).toBe("OH–K03");
     expect(record?.cabinetFinish).toBe("desert-sand");
-    expect(record?.orientation).toBe("mirrored");
-    expect(record?.modifications).toEqual(["Additional drawers"]);
+    expect(record?.orientation).toBe("standard");
+    expect(record?.modifications).toEqual(["Additional drawers", "Request a mirrored layout"]);
     expect(record?.photos).toHaveLength(1);
     expect(fs.existsSync(path.join(directory, "photos"))).toBe(true);
     updateKitchenEnquiry(saved.id, { status: "in_review", notes: "Call after 4." }, env);

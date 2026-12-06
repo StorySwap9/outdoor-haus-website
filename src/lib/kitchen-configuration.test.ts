@@ -40,6 +40,18 @@ describe("kitchen configuration", () => {
     expect(readKitchenLink({ modifications: "" })).toEqual({ modifications: [] });
   });
 
+  it("keeps a legacy mirrored request while restoring the standard preview and sharing the request", () => {
+    const legacy = { ...configuration, orientation: "mirrored" as const };
+    const restored = parseKitchenConfiguration(legacy);
+    expect(restored).toMatchObject({ orientation: "standard", modifications: ["customDimensions", "mirroredLayout"] });
+    expect(summarizeKitchen(legacy)).toContainEqual({
+      label: "Requested modifications", value: "Custom dimensions, Request a mirrored layout",
+    });
+    const share = new URL(kitchenSharePath(legacy), "https://outdoorhaus.ae");
+    expect(share.searchParams.get("orientation")).toBe("standard");
+    expect(share.searchParams.get("modifications")).toBe("customDimensions,mirroredLayout");
+  });
+
   it("rejects a stored configuration that is not in the catalog", () => {
     expect(parseKitchenConfiguration({ ...configuration, model: "deluxe" })).toBeNull();
     expect(parseKitchenConfiguration(configuration)?.model).toBe("signature");

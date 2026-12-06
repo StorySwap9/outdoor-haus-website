@@ -8,18 +8,17 @@ The manifest marks these files as pending review. The configurator preloads resp
 
 ## Missing kitchen renders
 
-The full manifest supports 486 combinations, with 27 provided and 459 awaiting approved files. The following rows account for every missing key without listing each permutation individually.
+The standard-orientation preview supports 243 combinations, with 27 supplied and 216 awaiting files. The following rows account for every missing key without listing each permutation individually.
 
 | View | Orientation | Scope | Missing |
 | --- | --- | --- | ---: |
 | Perspective | Standard | All three models, every finish and BBQ combination except the 27 supplied keys above | 54 |
-| Perspective | Mirrored | All models × cabinet finishes × countertop finishes × BBQ tiers | 81 |
-| Front elevation | Standard and mirrored | All models × cabinet finishes × countertop finishes × BBQ tiers | 162 |
-| Plan | Standard and mirrored | All models × cabinet finishes × countertop finishes × BBQ tiers | 162 |
+| Front elevation | Standard | All models × cabinet finishes × countertop finishes × BBQ tiers | 81 |
+| Plan | Standard | All models × cabinet finishes × countertop finishes × BBQ tiers | 81 |
 
 Supply additional variants at `public/kitchens/{model}/{cabinet}/{countertop}/{equipment}/{orientation}/{view}.webp`. The manifest also accepts JPG and PNG. Model IDs are `essential`, `signature`, `entertainer`. Cabinet IDs are `signature-olive`, `desert-sand`, `charcoal`. Countertop IDs are `limestone`, `travertine`, `dark-stone`. Other IDs are `standard|professional|reserve` for equipment, `standard|mirrored` for orientation, and `perspective|elevation|plan` for view.
 
-Prioritize the default finishes in mirrored orientation and the standard model elevations and plans. Supply separately rendered mirrored assets with readable appliance marks. The configurator uses the closest approved same-model, same-orientation reference and identifies differing options. In the absence of that view it uses an illustrative layout schematic. Engineering and installation details remain subject to review.
+Prioritize the standard model elevations and plans. The configurator displays the standard orientation. Requests for mirrored layouts are recorded for quotation and technical review. In the absence of that view it uses an illustrative layout schematic. Engineering and installation details remain subject to review.
 
 ## Manufacturer BBQ imagery
 
