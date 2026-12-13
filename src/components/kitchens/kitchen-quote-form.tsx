@@ -97,6 +97,7 @@ export function KitchenQuoteForm({ configuration }: { configuration: KitchenConf
     body.set("orientation", parsed.data.orientation);
     for (const item of parsed.data.modifications) body.append("modifications", item);
     body.set("oh_hp", parsed.data.oh_hp);
+    body.set("landingPath", window.location.pathname);
     for (const file of files) body.append("photographs", file);
 
     try {

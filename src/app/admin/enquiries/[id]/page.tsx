@@ -38,7 +38,19 @@ async function AdminEnquiryDetail({ params }: { params: Promise<{ id: string }> 
   const admin = await currentAdmin();
   if (!admin.configured || !admin.authenticated) notFound();
   const { id } = await params;
-  const enquiry = getKitchenEnquiry(id);
+  let enquiry;
+  try {
+    enquiry = await getKitchenEnquiry(id);
+  } catch {
+    return (
+      <section className="mx-auto max-w-3xl px-6 py-16 md:px-10">
+        <h1 className="font-serif text-4xl font-medium tracking-tight text-charcoal">Enquiry</h1>
+        <p className="mt-4 text-base leading-relaxed text-charcoal">
+          Kitchen enquiry storage is not available for this deployment.
+        </p>
+      </section>
+    );
+  }
   if (!enquiry) notFound();
 
   const cabinet = finishById(cabinetFinishes, enquiry.cabinetFinish)?.name ?? enquiry.cabinetFinish;
@@ -67,6 +79,9 @@ async function AdminEnquiryDetail({ params }: { params: Promise<{ id: string }> 
     ["Requested modifications", enquiry.modifications.length > 0 ? enquiry.modifications.join(", ") : "None requested"],
     ["Site dimensions", enquiry.space],
     ["Additional requirements", enquiry.requirements || "None stated"],
+    ["Lead source", "Outdoor Kitchen Collection"],
+    ["Landing page", enquiry.attribution.landingPath ?? "Not recorded"],
+    ["Quotation reference", enquiry.quotationReference ?? "Not issued"],
   ];
 
   return (
@@ -139,6 +154,22 @@ async function AdminEnquiryDetail({ params }: { params: Promise<{ id: string }> 
           Save
         </button>
       </form>
+      {enquiry.followUps.length > 0 ? (
+        <div className="mt-10">
+          <h2 className="font-serif text-3xl font-medium text-charcoal">Follow-up history</h2>
+          <ol className="mt-4 divide-y divide-charcoal/10 border-y border-charcoal/10">
+            {enquiry.followUps.map((entry) => (
+              <li key={`${entry.at}-${entry.status ?? ""}-${entry.notes ?? ""}`} className="py-4">
+                <p className="text-sm text-charcoal">{dateFormat.format(new Date(entry.at))}</p>
+                <p className="mt-1 text-base text-charcoal">
+                  {entry.status ? statusLabel[entry.status] : "Note"}
+                  {entry.notes ? ` · ${entry.notes}` : ""}
+                </p>
+              </li>
+            ))}
+          </ol>
+        </div>
+      ) : null}
     </section>
   );
 }

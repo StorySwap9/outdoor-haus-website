@@ -3,12 +3,6 @@ import type { NextConfig } from "next";
 const nextConfig: NextConfig = {
   /* config options here */
   cacheComponents: true,
-  outputFileTracingIncludes: {
-    "/api/kitchen-enquiry": ["./migrations/*.sql"],
-    "/api/internal/kitchen-notifications": ["./migrations/*.sql"],
-    "/api/admin/enquiries/**/*": ["./migrations/*.sql"],
-    "/admin/enquiries{,/**/*}": ["./migrations/*.sql"],
-  },
   experimental: {
     globalNotFound: true,
     serverActions: { bodySizeLimit: "3mb" },

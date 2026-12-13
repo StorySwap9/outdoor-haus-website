@@ -11,7 +11,7 @@ import {
   sniffImageType,
 } from "@/lib/kitchen-enquiry-schema";
 import { isKitchenCollectionEnabled } from "@/lib/kitchen-flag";
-import { KitchenSubmissionConflict, saveKitchenEnquiry, type NewKitchenPhoto } from "@/lib/kitchen-store";
+import { KitchenSubmissionConflict, kitchenLandingPath, saveKitchenEnquiry, type NewKitchenPhoto } from "@/lib/kitchen-store";
 import { limitEnquiry, type RateLimitResult } from "@/lib/rate-limit";
 
 type KitchenEnquiryDeps = {
@@ -158,8 +158,10 @@ export async function handleKitchenEnquiry(request: Request, deps: Partial<Kitch
 
   let saved: { id: string; reference: string };
   try {
-    saved = (deps.save ?? saveKitchenEnquiry)(parsed.data, photos, process.env, {
-      key, fingerprint: fingerprint.digest("hex"),
+    saved = await (deps.save ?? saveKitchenEnquiry)(parsed.data, photos, process.env, {
+      key,
+      fingerprint: fingerprint.digest("hex"),
+      landingPath: kitchenLandingPath(fieldList(form.get("landingPath"))),
     });
   } catch (error) {
     if (error instanceof KitchenSubmissionConflict) {

@@ -1,4 +1,5 @@
-CREATE TABLE IF NOT EXISTS kitchen_enquiries (
+-- Superseded on Vercel. Kitchen enquiries now live in dedicated Upstash Redis.
+-- This schema is kept so an old local snapshot can still be read by hand. Do not deploy it.
   id TEXT PRIMARY KEY,
   reference TEXT NOT NULL UNIQUE,
   category TEXT NOT NULL,

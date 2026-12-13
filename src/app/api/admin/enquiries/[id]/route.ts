@@ -23,6 +23,6 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
     return NextResponse.json({ ok: false, error: "validation" }, { status: 400 });
   }
 
-  updateKitchenEnquiry(id, { status: status as KitchenEnquiryStatus, notes: notes.trim() });
+  await updateKitchenEnquiry(id, { status: status as KitchenEnquiryStatus, notes: notes.trim() });
   return NextResponse.redirect(new URL(`/admin/enquiries/${id}`, request.url), 303);
 }

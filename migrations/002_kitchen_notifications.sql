@@ -1,3 +1,4 @@
+-- Superseded on Vercel. Notification recovery now uses the Redis outbox and a scheduled worker.
 ALTER TABLE kitchen_enquiry_photos ADD COLUMN image_bytes BLOB;
 
 CREATE TABLE kitchen_enquiry_submissions (

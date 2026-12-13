@@ -11,7 +11,12 @@ export async function GET(request: Request, context: { params: Promise<{ id: str
     return new Response(null, { status: 404, headers: { "cache-control": "no-store" } });
   }
 
-  const photo = readKitchenPhoto(id, photoId);
+  let photo: Awaited<ReturnType<typeof readKitchenPhoto>>;
+  try {
+    photo = await readKitchenPhoto(id, photoId);
+  } catch {
+    return new Response(null, { status: 503, headers: { "cache-control": "no-store" } });
+  }
   if (!photo) return new Response(null, { status: 404, headers: { "cache-control": "no-store" } });
   if (photo.contentType !== "image/jpeg" && photo.contentType !== "image/png" && photo.contentType !== "image/webp") {
     return new Response(null, { status: 404, headers: { "cache-control": "no-store" } });

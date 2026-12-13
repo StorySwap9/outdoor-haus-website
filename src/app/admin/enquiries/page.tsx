@@ -80,7 +80,19 @@ async function AdminEnquiryList({
     );
   }
 
-  const enquiries = listKitchenEnquiries();
+  let enquiries;
+  try {
+    enquiries = await listKitchenEnquiries();
+  } catch {
+    return (
+      <section className="mx-auto max-w-3xl px-6 py-16 md:px-10">
+        <h1 className="font-serif text-4xl font-medium tracking-tight text-charcoal">Enquiries</h1>
+        <p className="mt-4 text-base leading-relaxed text-charcoal">
+          Kitchen enquiry storage is not available for this deployment.
+        </p>
+      </section>
+    );
+  }
 
   return (
     <section className="mx-auto max-w-7xl px-6 py-16 md:px-10">
