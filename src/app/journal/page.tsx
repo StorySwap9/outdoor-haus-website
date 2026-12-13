@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
+import { Breadcrumbs } from "@/components/breadcrumbs";
 import { articleHref, JournalCard } from "@/components/journal";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
@@ -8,7 +9,10 @@ import { site } from "@/config/site";
 import { publicJournal } from "@/lib/journal/store";
 
 const title = "Dubai Villa Outdoor Design Journal";
-const description = "Plan a Dubai villa pergola, outdoor kitchen or garden with practical design and renovation guides from Outdoor Haus.";
+const description =
+  "Guides for Dubai villa pergolas, outdoor kitchens, paving, and gardens, written by the Outdoor Haus studio.";
+const introduction =
+  "Practical notes on shade, outdoor cooking, paving, and gardens for villas in Dubai. Each guide stays with the decision in front of you. A consultation is where the terrace itself can be discussed.";
 const journalUrl = `${site.url}/journal`;
 
 export const metadata: Metadata = {
@@ -81,9 +85,12 @@ export default function JournalPage({ searchParams }: PageProps<"/journal">) {
       <SiteHeader />
       <main id="main" className="mx-auto w-full max-w-7xl px-6 py-14 md:py-24">
         <header className="mb-10 max-w-2xl">
-          <p className="text-xs tracking-[0.22em] uppercase">Outdoor Haus</p>
-          <h1 className="mt-3 font-serif text-6xl md:text-8xl">Journal</h1>
-          <p className="mt-4 text-lg">{description}</p>
+          <Breadcrumbs items={[{ name: "Home", path: "/" }, { name: "Journal", path: "/journal" }]} />
+          <p className="mt-6 text-xs tracking-[0.22em] uppercase">Outdoor Haus</p>
+          <h1 className="mt-3 font-serif text-4xl leading-tight font-medium tracking-tight text-balance md:text-6xl">
+            Guides for Dubai villa terraces.
+          </h1>
+          <p className="mt-4 text-base leading-relaxed md:text-lg">{introduction}</p>
         </header>
         <Suspense fallback={<p>Loading articles…</p>}><JournalIndex searchParams={searchParams} /></Suspense>
       </main>

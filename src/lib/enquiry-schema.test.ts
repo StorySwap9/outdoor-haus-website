@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { enquiryFieldErrors, enquirySchema } from "@/lib/enquiry-schema";
+import { contactPath, enquiryFieldErrors, enquirySchema, serviceForPath } from "@/lib/enquiry-schema";
 
 const valid = {
   name: "Amina Hassan",
@@ -23,7 +23,7 @@ describe("enquirySchema", () => {
     }
   });
 
-  it("requires name, phone, email, and location", () => {
+  it("requires name, WhatsApp number, and location, and allows a blank email", () => {
     const parsed = enquirySchema.safeParse({
       ...valid,
       name: " ",
@@ -39,6 +39,14 @@ describe("enquirySchema", () => {
       expect(fields.email).toBeTruthy();
       expect(fields.location).toBeTruthy();
     }
+
+    const withoutEmail = enquirySchema.safeParse({
+      name: "Amina Hassan",
+      phone: "+971 50 123 4567",
+      location: "Arabian Ranches",
+    });
+    expect(withoutEmail.success).toBe(true);
+    if (withoutEmail.success) expect(withoutEmail.data.email).toBe("");
   });
 
   it("rejects unexpected fields and invalid choices", () => {
@@ -67,6 +75,12 @@ describe("enquirySchema", () => {
       expect(fields.name).toMatch(/80/);
       expect(fields.description).toMatch(/2,000/);
     }
+  });
+
+  it("carries a known service into the contact path", () => {
+    expect(serviceForPath("/services/pergolas")).toBe("Pergola & Shading");
+    expect(contactPath("Pergola & Shading")).toBe("/contact?service=Pergola%20%26%20Shading");
+    expect(contactPath("Completed project")).toBe("/contact");
   });
 
   it("allows the optional choices to be blank", () => {

@@ -1,8 +1,11 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
+import { Breadcrumbs } from "@/components/breadcrumbs";
 import { EnquiryForm } from "@/components/enquiry-form";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeaderBar } from "@/components/site-header-bar";
 import { getWhatsAppHref, site } from "@/config/site";
+import { enquiryServiceFromQuery } from "@/lib/enquiry-schema";
 
 const description =
   "Request a consultation for a pergola, outdoor kitchen, or villa garden in Dubai. Send the form or message Outdoor Haus on WhatsApp.";
@@ -37,7 +40,7 @@ export const metadata: Metadata = {
   },
 };
 
-export default function ContactPage() {
+export default function ContactPage({ searchParams }: PageProps<"/contact">) {
   const whatsappHref = getWhatsAppHref();
 
   return (
@@ -47,7 +50,8 @@ export default function ContactPage() {
         <section aria-labelledby="contact-page-heading" className="bg-sand">
           <div className="mx-auto grid max-w-7xl gap-12 px-6 py-16 md:px-10 md:py-24 lg:grid-cols-12 lg:gap-16">
             <div className="lg:col-span-4">
-              <p className="flex items-center gap-3 text-xs tracking-[0.28em] text-charcoal uppercase">
+              <Breadcrumbs items={[{ name: "Home", path: "/" }, { name: "Contact", path: "/contact" }]} />
+              <p className="mt-6 flex items-center gap-3 text-xs tracking-[0.28em] text-charcoal uppercase">
                 <span className="h-px w-8 bg-sage" aria-hidden="true" />
                 Contact
               </p>
@@ -74,7 +78,9 @@ export default function ContactPage() {
               ) : null}
             </div>
             <div className="lg:col-span-8">
-              <EnquiryForm />
+              <Suspense fallback={<EnquiryForm />}>
+                <ContactEnquiry searchParams={searchParams} />
+              </Suspense>
             </div>
           </div>
         </section>
@@ -82,4 +88,9 @@ export default function ContactPage() {
       <SiteFooter />
     </>
   );
+}
+
+async function ContactEnquiry({ searchParams }: { searchParams: PageProps<"/contact">["searchParams"] }) {
+  const query = await searchParams;
+  return <EnquiryForm initialService={enquiryServiceFromQuery(query.service)} />;
 }

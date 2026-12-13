@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, permanentRedirect } from "next/navigation";
 import { EnquiryForm } from "@/components/enquiry-form";
+import { serviceForJournal } from "@/lib/enquiry-schema";
 import { articleHref, JournalCard, JournalStory } from "@/components/journal";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
@@ -104,7 +105,7 @@ async function ArticlePageContent({ params }: PageProps<"/journal/[slug]">) {
       )}
       <section id="journal-enquiry" className="mx-auto max-w-3xl scroll-mt-24 px-6 py-14">
         <h2 className="mb-5 font-serif text-4xl">Send an enquiry</h2>
-        <EnquiryForm />
+        <EnquiryForm initialService={article.service ? serviceForJournal[article.service] : ""} />
       </section>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData).replaceAll("<", "\\u003c") }} />
     </>

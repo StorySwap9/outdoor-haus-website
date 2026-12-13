@@ -114,6 +114,41 @@ describe("POST /api/enquiry", () => {
     expect(send).not.toHaveBeenCalled();
   });
 
+  it("accepts an enquiry without an email address", async () => {
+    const send = vi.fn(async () => ({ ok: true as const, id: "email_124" }));
+    const withoutEmail = { ...valid, email: "" };
+    const response = await handleEnquiry(jsonRequest(withoutEmail), {
+      rateLimit: async () => ({ ok: true }),
+      send,
+      mailConfig: mail,
+    });
+    expect(response.status).toBe(200);
+    expect(send.mock.calls[0]?.[0].email).toBe("");
+  });
+
+  it("attaches a sniffed photograph and rejects a file that is not an image", async () => {
+    const send = vi.fn(async () => ({ ok: true as const, id: "email_125" }));
+    const jpeg = new Uint8Array([0xff, 0xd8, 0xff, 0xd9]);
+    const accepted = await handleEnquiry(photoRequest(new File([jpeg], "terrace.txt", { type: "text/plain" })), {
+      rateLimit: async () => ({ ok: true }),
+      send,
+      mailConfig: mail,
+    });
+    expect(accepted.status).toBe(200);
+    const attachments = send.mock.calls[0]?.[3];
+    expect(attachments).toHaveLength(1);
+    expect(attachments?.[0].filename).toBe("site-photograph-1.jpg");
+    expect(JSON.stringify(await accepted.json())).not.toContain("terrace");
+
+    const rejected = await handleEnquiry(photoRequest(new File([Uint8Array.from([1, 2, 3, 4])], "notes.txt")), {
+      rateLimit: async () => ({ ok: true }),
+      send,
+      mailConfig: mail,
+    });
+    expect(rejected.status).toBe(400);
+    expect((await rejected.json()).fields.photos).toMatch(/JPEG/);
+  });
+
   it("rejects a non-JSON content type", async () => {
     const request = new Request("http://localhost/api/enquiry", {
       method: "POST",
@@ -124,6 +159,18 @@ describe("POST /api/enquiry", () => {
     expect(response.status).toBe(415);
   });
 });
+
+function photoRequest(file: File) {
+  const form = new FormData();
+  form.set("name", valid.name);
+  form.set("phone", valid.phone);
+  form.set("email", "");
+  form.set("location", valid.location);
+  form.set("service", valid.service);
+  form.set("oh_hp", "");
+  form.append("photos", file);
+  return new Request("http://localhost/api/enquiry", { method: "POST", body: form });
+}
 
 function jsonRequest(body: unknown) {
   const text = typeof body === "string" ? body : JSON.stringify(body);

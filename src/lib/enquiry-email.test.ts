@@ -39,6 +39,13 @@ describe("enquiry email", () => {
     });
   });
 
+  it("omits replyTo when the customer leaves email blank", async () => {
+    const send = vi.fn(async () => ({ data: { id: "email_456" }, error: null }));
+    const withoutEmail = enquirySchema.parse({ ...enquiry, email: "" });
+    await sendEnquiryEmail(withoutEmail, mailConfig(), { emails: { send } });
+    expect(send.mock.calls[0]?.[0].replyTo).toBeUndefined();
+  });
+
   it("does not report success when Resend rejects the message", async () => {
     const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
     const send = vi.fn(

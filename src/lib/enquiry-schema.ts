@@ -5,9 +5,37 @@ export const serviceOptions = [
   "Outdoor Kitchen & BBQ",
   "Pergola & Shading",
   "Landscaping & Hardscaping",
+  "Outdoor Tiling",
   "Outdoor Features",
   "Other",
 ] as const;
+
+export const serviceForPage = {
+  "/services/pergolas": "Pergola & Shading",
+  "/services/outdoor-kitchens": "Outdoor Kitchen & BBQ",
+  "/services/landscaping": "Landscaping & Hardscaping",
+  "/services/outdoor-tiling": "Outdoor Tiling",
+} as const satisfies Record<string, (typeof serviceOptions)[number]>;
+
+export const serviceForJournal = {
+  pergolas: "Pergola & Shading",
+  "outdoor-kitchens": "Outdoor Kitchen & BBQ",
+  landscaping: "Landscaping & Hardscaping",
+  "outdoor-tiling": "Outdoor Tiling",
+} as const satisfies Record<string, (typeof serviceOptions)[number]>;
+
+export function serviceForPath(path: string) {
+  return path in serviceForPage ? serviceForPage[path as keyof typeof serviceForPage] : undefined;
+}
+
+export function contactPath(service?: string) {
+  if (!service || !(serviceOptions as readonly string[]).includes(service)) return "/contact";
+  return `/contact?service=${encodeURIComponent(service)}`;
+}
+
+export function enquiryServiceFromQuery(value: unknown) {
+  return typeof value === "string" && (serviceOptions as readonly string[]).includes(value) ? value : "";
+}
 
 export const budgetOptions = [
   "Not sure yet",
@@ -44,7 +72,7 @@ export const enquirySchema = z
     phone: z
       .string()
       .trim()
-      .min(8, "Enter a phone number with the country code.")
+      .min(8, "Enter a WhatsApp number with the country code.")
       .max(30, "Use 30 characters or fewer.")
       .refine((value) => {
         if (singleLineControl.test(value) || /[^\d+\s().-]/.test(value)) {
@@ -52,21 +80,22 @@ export const enquirySchema = z
         }
         const digits = value.replace(/\D/g, "");
         return digits.length >= 8 && digits.length <= 15;
-      }, "Enter a phone number with the country code."),
+      }, "Enter a WhatsApp number with the country code."),
     email: z
       .string()
       .trim()
-      .min(3, "Enter a valid email address.")
       .max(254, "Use 254 characters or fewer.")
       .refine((value) => !singleLineControl.test(value), "Enter a valid email address.")
       .transform((value) => value.toLowerCase())
-      .pipe(z.email("Enter a valid email address.")),
+      .refine((value) => value.length === 0 || z.email().safeParse(value).success, "Enter a valid email address.")
+      .optional()
+      .default(""),
     location: z
       .string()
       .trim()
-      .min(2, "Enter the project location in Dubai.")
+      .min(2, "Enter the community or location in Dubai.")
       .max(120, "Use 120 characters or fewer.")
-      .refine((value) => !singleLineControl.test(value), "Enter the project location in Dubai."),
+      .refine((value) => !singleLineControl.test(value), "Enter the community or location in Dubai."),
     service: optionalChoice(serviceOptions).optional().default(""),
     budget: optionalChoice(budgetOptions).optional().default(""),
     timeline: optionalChoice(timelineOptions).optional().default(""),

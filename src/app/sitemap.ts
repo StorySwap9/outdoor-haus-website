@@ -1,4 +1,5 @@
 import type { MetadataRoute } from "next";
+import { publishedCaseStudies } from "@/content/case-studies";
 import { site } from "@/config/site";
 import { kitchenModels } from "@/content/kitchens";
 import { isKitchenCollectionEnabled } from "@/lib/kitchen-flag";
@@ -37,6 +38,11 @@ export function sitemapEntries(collectionPublic: boolean): MetadataRoute.Sitemap
       changeFrequency: "monthly",
       priority: 0.8,
     },
+    ...publishedCaseStudies.map((study) => ({
+      url: `${site.url}/projects/${study.slug}`,
+      changeFrequency: "yearly" as const,
+      priority: 0.6,
+    })),
   ];
 
   if (!collectionPublic) return pages;

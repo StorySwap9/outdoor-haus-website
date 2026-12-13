@@ -88,7 +88,7 @@ export const projects = [
   {
     status: "concept",
     title: "Kitchen and Pergola",
-    note: "Concept design shown for illustration; not a completed installation.",
+    note: "Design concept.",
     image: "/images/projects/kitchen-pergola.jpg",
     fallback: "/placeholders/study-01.png",
     alt: "Design concept of an outdoor kitchen and dining table under a timber pergola, beside a pool.",
@@ -100,7 +100,7 @@ export const projects = [
   {
     status: "concept",
     title: "Garden Courtyard",
-    note: "Concept design shown for illustration; not a completed installation.",
+    note: "Design concept.",
     image: "/images/projects/garden-courtyard.jpg",
     fallback: "/placeholders/study-02.png",
     alt: "Design concept of a garden courtyard with a stone path, two fountains, olive trees, and planted beds.",
@@ -112,7 +112,7 @@ export const projects = [
   {
     status: "concept",
     title: "Pergola Lounge",
-    note: "Concept design shown for illustration; not a completed installation.",
+    note: "Design concept.",
     image: "/images/projects/pergola-lounge.png",
     fallback: "/placeholders/study-03.png",
     alt: "Design concept of a lounge and round fire pit under a timber pergola, with lanterns and an olive tree.",
