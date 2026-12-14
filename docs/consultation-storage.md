@@ -69,7 +69,7 @@ Set these on the protected `staging` custom environment only. Generate new rando
 - `KITCHEN_NOTIFICATION_WORKER_SECRET` and `CRON_SECRET`, each at least 32 characters and different from each other
 - `CONSULTATION_STORAGE_ENABLED=true` only while the three store credentials above are valid
 - Staging Resend key and inbox: `RESEND_API_KEY`, `ENQUIRY_FROM_EMAIL`, `ENQUIRY_TO_EMAIL`
-- Staging rate-limit Redis if it should not share production counters: `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN`
+- `RATELIMIT_KV_REST_API_URL` and `RATELIMIT_KV_REST_API_TOKEN` for the staging rate-limit database. Do not alias them to `UPSTASH_REDIS_REST_URL` or `JOURNAL_PREVIEW_REDIS_URL`. Leave the read-only token and `redis://` URLs unused.
 
 ### Future production variables
 
@@ -86,7 +86,7 @@ Add these only when production persistence is approved. Leave the consultation f
 
 ### Shared infrastructure credentials
 
-`KITCHEN_REDIS_REST_URL`, `KITCHEN_REDIS_REST_TOKEN`, and `KITCHEN_BLOB_READ_WRITE_TOKEN_STORE_ID` are shared by kitchen quotations and consultations. The key prefix and Blob directory keep the records apart. Hosted Blob calls authenticate with Vercel OIDC for that store ID. `UPSTASH_REDIS_REST_URL` remains the rate-limit database. `BLOB_READ_WRITE_TOKEN` remains the Journal store. Do not set `BLOB_STORE_ID`.
+`KITCHEN_REDIS_REST_URL`, `KITCHEN_REDIS_REST_TOKEN`, and `KITCHEN_BLOB_READ_WRITE_TOKEN_STORE_ID` are shared by kitchen quotations and consultations. The key prefix and Blob directory keep the records apart. Hosted Blob calls authenticate with Vercel OIDC for that store ID. Production rate limiting remains `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN`. Staging rate limiting remains `RATELIMIT_KV_REST_API_URL` and `RATELIMIT_KV_REST_API_TOKEN`. `BLOB_READ_WRITE_TOKEN` remains the Journal store. Do not set `BLOB_STORE_ID`.
 
 ## Cost
 

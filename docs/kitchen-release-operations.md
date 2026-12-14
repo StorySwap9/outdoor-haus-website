@@ -15,7 +15,7 @@ Back up the Redis database from the Upstash console and restore that backup in s
 ## Verify in the intended environment
 
 1. Confirm the Vercel plan, private Blob store, Redis eviction setting, backup retention, and scheduler secret. Submit a synthetic quote with a non-sensitive photo on staging. Read it from a second request through the signed-in admin route. Repeat after a redeploy. Verify anonymous and mismatched photo requests fail. Restore a Redis backup into the staging database and read the same reference.
-2. Confirm the kitchen Upstash database is not the Journal or rate-limit database. Verify the enquiry rate limit and admin sign-in limiter still use the existing rate-limit keys.
+2. Confirm the kitchen Upstash database is not the Journal or rate-limit database. On staging, rate limiting uses `RATELIMIT_KV_REST_API_URL` and `RATELIMIT_KV_REST_API_TOKEN` only. Verify the enquiry rate limit and admin sign-in limiter still use the existing rate-limit keys.
 3. Confirm the Resend sender domain is verified and mail is routed to the approved monitored inbox. Check success, a simulated transient failure and the scheduled retry. Allow the approved sender only and review access to emails containing uploaded photos.
 4. Verify production Journal article and asset visibility, OAuth allowlisting, and sitemap behavior with the approved GitHub, Redis and Blob configuration.
 5. Verify consent, revocation and conversion events in GA4 DebugView without exposing contact data. Keep all temporary test entries and photos out of production analytics and customer records.
