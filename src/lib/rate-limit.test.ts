@@ -57,6 +57,13 @@ describe("limitEnquiry", () => {
     expect(JSON.stringify(errorSpy.mock.calls)).not.toContain("test-token");
     errorSpy.mockRestore();
   });
+
+  it("keeps consultation limits on their own key", async () => {
+    const fetchImpl = vi.fn(async () => new Response(JSON.stringify([{ result: 1 }, { result: 1 }]), { status: 200 }));
+    await limitEnquiry(request, fetchImpl, upstashEnv(), "consultation");
+    const key = String(JSON.parse(String(fetchImpl.mock.calls[0]?.[1]?.body))[0][1]);
+    expect(key.startsWith("consultation:")).toBe(true);
+  });
 });
 
 function upstashEnv(): NodeJS.ProcessEnv {

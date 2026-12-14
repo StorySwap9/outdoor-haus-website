@@ -88,7 +88,7 @@ async function AdminEnquiryDetail({ params }: { params: Promise<{ id: string }> 
     <section className="mx-auto max-w-3xl px-6 py-16 md:px-10">
       <p className="text-sm text-charcoal">
         <Link href="/admin/enquiries" className="underline underline-offset-4">
-          All enquiries
+          Kitchen enquiries
         </Link>
       </p>
       <h1 className="mt-4 font-serif text-4xl font-medium tracking-tight text-charcoal">{enquiry.reference}</h1>

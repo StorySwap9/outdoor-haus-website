@@ -1,5 +1,5 @@
 import { del, get, put } from "@vercel/blob";
-import { KitchenSubmissionConflict, normalizeKitchenEnquiry, type KitchenEnquiryStatus, type KitchenSubmission, type NewKitchenPhoto, type StoredKitchenEnquiry } from "@/lib/kitchen-record";
+import { KitchenSubmissionConflict, normalizeKitchenEnquiry, type KitchenEnquiryStatus, type KitchenSubmission, type NewKitchenPhoto, type StoredKitchenEnquiry, type StoredPhoto } from "@/lib/kitchen-record";
 
 export const KITCHEN_REDIS_PREFIX = "outdoor-haus:kitchen:v1:";
 
@@ -179,26 +179,34 @@ function parseScript<T>(value: string): T {
   return JSON.parse(value) as T;
 }
 
-async function discardPhotos(token: string, pathnames: string[]) {
+async function discardPhotos(token: string, pathnames: string[], logScope: string) {
   if (pathnames.length === 0) return;
   try {
     await del(pathnames, { token, abortSignal: AbortSignal.timeout(8000) });
   } catch {
-    console.warn("[kitchen-enquiry] photo_cleanup_needs_retry", { count: pathnames.length });
+    console.warn(`[${logScope}] photo_cleanup_needs_retry`, { count: pathnames.length });
   }
 }
 
-export async function redisSaveKitchenEnquiry(
+type PrivateRecord = { id: string; createdAt: string; reference: string; photos: StoredPhoto[] };
+
+export function uploadsDiscardedAfterSave(status: string) {
+  return status !== "created";
+}
+
+export async function redisSaveKitchenEnquiry<T extends PrivateRecord>(
   env: NodeJS.ProcessEnv,
-  record: StoredKitchenEnquiry,
+  record: T,
   photos: NewKitchenPhoto[],
   references: string[],
   submission?: KitchenSubmission,
   payload = "",
+  prefix = KITCHEN_REDIS_PREFIX,
 ) {
   const token = kitchenBlobToken(env);
   if (!token) throw new Error("persistent_kitchen_storage_required");
   const uploaded: string[] = [];
+  const logScope = prefix === KITCHEN_REDIS_PREFIX ? "kitchen-enquiry" : "consultation";
   try {
     for (let index = 0; index < record.photos.length; index += 1) {
       const photo = record.photos[index];
@@ -215,7 +223,7 @@ export async function redisSaveKitchenEnquiry(
       uploaded.push(photo.pathname);
     }
     const raw = await command<string>(env, kitchenSaveCommand([
-      KITCHEN_REDIS_PREFIX,
+      prefix,
       submission?.key ?? "",
       submission?.fingerprint ?? "",
       JSON.stringify(record),
@@ -224,28 +232,48 @@ export async function redisSaveKitchenEnquiry(
       String(Date.parse(record.createdAt)),
     ]));
     const result = parseScript<{ status: string; id?: string; reference?: string }>(raw);
-    if (result.status !== "created") await discardPhotos(token, uploaded);
+    if (uploadsDiscardedAfterSave(result.status)) await discardPhotos(token, uploaded, logScope);
     if (result.status === "conflict") throw new KitchenSubmissionConflict();
     if ((result.status === "created" || result.status === "exists") && result.id && result.reference) {
       return { id: result.id, reference: result.reference };
     }
     throw new Error("persistent_kitchen_storage_required");
   } catch (error) {
-    if (!(error instanceof KitchenSubmissionConflict)) await discardPhotos(token, uploaded);
+    if (!(error instanceof KitchenSubmissionConflict)) await discardPhotos(token, uploaded, logScope);
     throw error;
   }
 }
 
-export async function redisListKitchenEnquiries(env: NodeJS.ProcessEnv) {
-  const raw = await command<string>(env, ["EVAL", listScript, "0", KITCHEN_REDIS_PREFIX]);
-  const records = parseScript<StoredKitchenEnquiry[]>(raw);
+export async function redisListRecords<T>(env: NodeJS.ProcessEnv, prefix = KITCHEN_REDIS_PREFIX) {
+  const raw = await command<string>(env, ["EVAL", listScript, "0", prefix]);
+  return parseScript<T[]>(raw);
+}
+
+export async function redisListKitchenEnquiries(env: NodeJS.ProcessEnv, prefix = KITCHEN_REDIS_PREFIX) {
+  const records = await redisListRecords<StoredKitchenEnquiry>(env, prefix);
   return records.map(normalizeKitchenEnquiry);
 }
 
-export async function redisGetKitchenEnquiry(env: NodeJS.ProcessEnv, id: string) {
-  const raw = await command<string | null>(env, ["GET", `${KITCHEN_REDIS_PREFIX}enquiry:${id}`]);
+export async function redisGetRecord<T>(env: NodeJS.ProcessEnv, id: string, prefix = KITCHEN_REDIS_PREFIX) {
+  const raw = await command<string | null>(env, ["GET", `${prefix}enquiry:${id}`]);
   if (!raw) return null;
-  return normalizeKitchenEnquiry(JSON.parse(raw) as StoredKitchenEnquiry);
+  return JSON.parse(raw) as T;
+}
+
+export async function redisGetKitchenEnquiry(env: NodeJS.ProcessEnv, id: string, prefix = KITCHEN_REDIS_PREFIX) {
+  const record = await redisGetRecord<StoredKitchenEnquiry>(env, id, prefix);
+  return record ? normalizeKitchenEnquiry(record) : null;
+}
+
+export async function redisUpdateRecord(
+  env: NodeJS.ProcessEnv,
+  id: string,
+  update: { status?: string; notes?: string },
+  at: string,
+  prefix = KITCHEN_REDIS_PREFIX,
+) {
+  const result = await command<string>(env, ["EVAL", updateScript, "0", prefix, id, update.status ?? "", update.notes ?? "", at, update.notes === undefined ? "0" : "1"]);
+  return result === "1";
 }
 
 export async function redisUpdateKitchenEnquiry(
@@ -253,13 +281,14 @@ export async function redisUpdateKitchenEnquiry(
   id: string,
   update: { status?: KitchenEnquiryStatus; notes?: string },
   at: string,
+  prefix = KITCHEN_REDIS_PREFIX,
 ) {
-  await command(env, ["EVAL", updateScript, "0", KITCHEN_REDIS_PREFIX, id, update.status ?? "", update.notes ?? "", at, update.notes === undefined ? "0" : "1"]);
+  await redisUpdateRecord(env, id, update, at, prefix);
 }
 
-export async function redisReadKitchenPhoto(env: NodeJS.ProcessEnv, enquiryId: string, photoId: string) {
-  const record = await redisGetKitchenEnquiry(env, enquiryId);
-  const photo = record?.photos.find((item) => item.id === photoId);
+export async function redisReadStoredPhoto(env: NodeJS.ProcessEnv, enquiryId: string, photoId: string, prefix = KITCHEN_REDIS_PREFIX) {
+  const record = await redisGetRecord<{ photos?: { id: string; contentType: string; pathname: string }[] }>(env, enquiryId, prefix);
+  const photo = record?.photos?.find((item) => item.id === photoId);
   const token = kitchenBlobToken(env);
   if (!photo || !token) return null;
   const result = await get(photo.pathname, { access: "private", token, abortSignal: AbortSignal.timeout(8000) });
@@ -267,12 +296,16 @@ export async function redisReadKitchenPhoto(env: NodeJS.ProcessEnv, enquiryId: s
   return { bytes: new Uint8Array(await new Response(result.stream).arrayBuffer()), contentType: photo.contentType };
 }
 
+export async function redisReadKitchenPhoto(env: NodeJS.ProcessEnv, enquiryId: string, photoId: string, prefix = KITCHEN_REDIS_PREFIX) {
+  return redisReadStoredPhoto(env, enquiryId, photoId, prefix);
+}
+
 export async function redisClaimKitchenNotification(
   env: NodeJS.ProcessEnv,
-  options: { now: number; onlyId?: string; token: string; leaseUntil: number; maxAttempts: number; oldest: number },
+  options: { now: number; onlyId?: string; token: string; leaseUntil: number; maxAttempts: number; oldest: number; prefix?: string },
 ) {
   const raw = await command<string>(env, [
-    "EVAL", claimScript, "0", KITCHEN_REDIS_PREFIX, options.now, options.maxAttempts, options.oldest,
+    "EVAL", claimScript, "0", options.prefix ?? KITCHEN_REDIS_PREFIX, options.now, options.maxAttempts, options.oldest,
     options.onlyId ?? "", options.token, options.leaseUntil,
   ]);
   const result = parseScript<{ status: string; enquiryId?: string; attempts?: number; payload?: string }>(raw);
@@ -287,10 +320,10 @@ export async function redisClaimKitchenNotification(
 
 export async function redisFinishKitchenNotification(
   env: NodeJS.ProcessEnv,
-  input: { enquiryId: string; token: string; status: "pending" | "retrying" | "failed" | "sent"; dueAt: number; providerId: string; clearPayload: boolean },
+  input: { enquiryId: string; token: string; status: "pending" | "retrying" | "failed" | "sent"; dueAt: number; providerId: string; clearPayload: boolean; prefix?: string },
 ) {
   const result = await command<string>(env, [
-    "EVAL", finishScript, "0", KITCHEN_REDIS_PREFIX, input.enquiryId, input.token, input.status,
+    "EVAL", finishScript, "0", input.prefix ?? KITCHEN_REDIS_PREFIX, input.enquiryId, input.token, input.status,
     input.dueAt, input.providerId, input.clearPayload ? "1" : "0",
   ]);
   return result === "1";

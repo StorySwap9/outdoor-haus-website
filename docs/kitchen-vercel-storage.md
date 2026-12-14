@@ -11,7 +11,7 @@ Use three services that already fit this repository:
 - The existing Resend account for notification email.
 - Vercel Cron on a Pro project, once a minute, for recovery. The same bearer-protected endpoint accepts an external scheduler when the project is on Hobby.
 
-The Journal Redis database and the Journal Blob store stay separate. Kitchen photographs and customer records are not written into Journal storage. `KITCHEN_ENQUIRY_DATA_DIR` is ignored. On Vercel, missing kitchen Redis or Blob credentials fail closed with `persistent_kitchen_storage_required`.
+The Journal Redis database and the Journal Blob store stay separate. Kitchen photographs and customer records are not written into Journal storage. General consultations can use this same enquiry Redis database and private Blob store under a separate key prefix, as described in [consultation storage](consultation-storage.md). `KITCHEN_ENQUIRY_DATA_DIR` is ignored. On Vercel, missing kitchen Redis or Blob credentials fail closed with `persistent_kitchen_storage_required`.
 
 Each save uploads private photographs first, then runs one Redis script. The script checks the submission key, stores one enquiry, and creates the outbox record together. The same key and same details return the original reference. Changed details on that key return a conflict. A failed script deletes the new private photographs. A duplicate request deletes only the photographs from that duplicate attempt. The customer receives a reference after the record is stored, even when email is delayed. The outbox keeps one lease, a stable Resend idempotency key, and the existing retry intervals of 1 minute, 5 minutes, 30 minutes, and 2 hours. Anonymous photograph requests stay on the existing admin session check.
 
@@ -31,7 +31,7 @@ Prices below are the public rates checked on 13 December 2026. They exclude tax.
 
 | Service | Choice | Expected launch cost |
 |---|---|---|
-| Vercel | Pro, if the project is not already Pro | $20 per month. A per-minute cron is about 44,000 function invocations a month, inside the Pro allowance. Hobby cannot deploy the per-minute cron in `vercel.json`. |
+| Vercel | Pro, already in use by the Outdoor Haus team | $20 per month, already paid. One custom environment is included. A per-minute production cron is about 44,000 function invocations a month, inside the Pro allowance. That cron does not run on a custom staging environment by itself. |
 | Upstash Redis | Dedicated Pay as You Go, eviction off, one region, $10 budget cap | About $0.20 per 100,000 commands and $0.25 per GB. Launch volume is about $1 or less. A Fixed 250 MB plan is $10 if a flat price is preferred. |
 | Vercel Blob | Separate private store | $0.023 per GB. A few hundred photographs stay under $1. |
 | Resend | Existing account and verified domain | No new product. Kitchen mail is additional messages on the current plan. Use a separate staging key and a monitored test inbox. |

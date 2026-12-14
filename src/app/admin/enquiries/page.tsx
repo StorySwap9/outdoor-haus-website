@@ -1,7 +1,9 @@
 import { notificationLabel } from "@/lib/kitchen-notifications";
 import { Suspense } from "react";
 import Link from "next/link";
+import { EnquiryAdminNav } from "@/app/admin/enquiry-nav";
 import { currentAdmin } from "@/lib/admin-guard";
+import { leadStatusLabel } from "@/lib/enquiry-status";
 import { listKitchenEnquiries } from "@/lib/kitchen-store";
 
 const dateFormat = new Intl.DateTimeFormat("en-AE", {
@@ -9,12 +11,6 @@ const dateFormat = new Intl.DateTimeFormat("en-AE", {
   timeStyle: "short",
   timeZone: "Asia/Dubai",
 });
-
-const statusLabel = {
-  new: "New",
-  in_review: "In review",
-  closed: "Closed",
-} as const;
 
 export default function AdminEnquiriesPage({
   searchParams,
@@ -39,7 +35,7 @@ async function AdminEnquiryList({
   if (!admin.configured) {
     return (
       <section className="mx-auto max-w-3xl px-6 py-16 md:px-10">
-        <h1 className="font-serif text-4xl font-medium tracking-tight text-charcoal">Enquiries</h1>
+        <h1 className="font-serif text-4xl font-medium tracking-tight text-charcoal">Kitchen enquiries</h1>
         <p className="mt-4 text-base leading-relaxed text-charcoal">
           The enquiry dashboard is unavailable until KITCHEN_ADMIN_TOKEN is set to a random value of at least 16
           characters.
@@ -51,7 +47,7 @@ async function AdminEnquiryList({
   if (!admin.authenticated) {
     return (
       <section className="mx-auto max-w-md px-6 py-16 md:px-10">
-        <h1 className="font-serif text-4xl font-medium tracking-tight text-charcoal">Enquiries</h1>
+        <h1 className="font-serif text-4xl font-medium tracking-tight text-charcoal">Kitchen enquiries</h1>
         <p className="mt-4 text-base leading-relaxed text-charcoal">
           Sign in to read Outdoor Kitchen Collection quotation requests.
         </p>
@@ -86,7 +82,8 @@ async function AdminEnquiryList({
   } catch {
     return (
       <section className="mx-auto max-w-3xl px-6 py-16 md:px-10">
-        <h1 className="font-serif text-4xl font-medium tracking-tight text-charcoal">Enquiries</h1>
+        <h1 className="font-serif text-4xl font-medium tracking-tight text-charcoal">Kitchen enquiries</h1>
+        <EnquiryAdminNav current="kitchens" />
         <p className="mt-4 text-base leading-relaxed text-charcoal">
           Kitchen enquiry storage is not available for this deployment.
         </p>
@@ -99,7 +96,7 @@ async function AdminEnquiryList({
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <p className="text-xs tracking-[0.22em] text-charcoal uppercase">Outdoor Kitchen Collection</p>
-          <h1 className="mt-3 font-serif text-4xl font-medium tracking-tight text-charcoal">Enquiries</h1>
+          <h1 className="mt-3 font-serif text-4xl font-medium tracking-tight text-charcoal">Kitchen enquiries</h1>
         </div>
         <form method="post" action="/api/admin/session">
           <input type="hidden" name="intent" value="logout" />
@@ -108,9 +105,9 @@ async function AdminEnquiryList({
           </button>
         </form>
       </div>
+      <EnquiryAdminNav current="kitchens" />
       <p className="mt-4 max-w-2xl text-base leading-relaxed text-charcoal">
-        Consultation enquiries from the contact form continue to arrive by email. This list holds Outdoor Kitchen
-        Collection quotation requests only.
+        Outdoor Kitchen Collection quotation requests are listed here. General consultations stay on their own list.
       </p>
       {enquiries.length === 0 ? (
         <p className="mt-10 text-base text-charcoal">No outdoor kitchen enquiries yet.</p>
@@ -140,7 +137,7 @@ async function AdminEnquiryList({
                   <td className="py-4 pr-4 text-base text-charcoal">
                     {enquiry.modelName} ({enquiry.modelCode})
                   </td>
-                  <td className="py-4 pr-4 text-base text-charcoal">{statusLabel[enquiry.status]}</td>
+                  <td className="py-4 pr-4 text-base text-charcoal">{leadStatusLabel[enquiry.status]}</td>
                   <td className="py-4 pr-4 text-base text-charcoal">{notificationLabel[enquiry.notificationStatus]}</td>
                 </tr>
               ))}

@@ -73,7 +73,7 @@ export type EnquiryMailClient = {
       html: string;
       text: string;
       attachments?: { filename: string; content: Buffer; contentType: string }[];
-    }) => Promise<SendResult>;
+    }, options?: { idempotencyKey: string; signal: AbortSignal }) => Promise<SendResult>;
   };
 };
 
@@ -87,6 +87,7 @@ export async function sendEnquiryEmail(
   config: EnquiryMailConfig,
   client?: EnquiryMailClient,
   attachments?: readonly EnquiryAttachment[],
+  notificationId?: string,
 ) {
   const resend = client ?? new Resend(config.apiKey);
   const message = renderEnquiryEmail(enquiry, attachments?.length ?? 0);
@@ -106,7 +107,7 @@ export async function sendEnquiryEmail(
           })),
         }
       : {}),
-  });
+  }, notificationId ? { idempotencyKey: `consultation/${notificationId}`, signal: AbortSignal.timeout(10_000) } : undefined);
 
   if (error || !data?.id) {
     console.error("[enquiry] delivery_failed", {

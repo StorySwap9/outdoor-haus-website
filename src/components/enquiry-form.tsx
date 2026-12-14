@@ -15,7 +15,7 @@ type FieldErrors = Record<string, string>;
 type FormStatus =
   | { state: "idle" }
   | { state: "submitting" }
-  | { state: "success" }
+  | { state: "success"; reference?: string }
   | { state: "error"; message: string };
 
 const inputClass =
@@ -25,10 +25,10 @@ const stepOneFields = ["name", "phone", "location"] as const;
 
 function messageFor(payload: { error?: string; detail?: string }) {
   if (payload.error === "not_configured" && payload.detail === "rate_limit") {
-    return "This form cannot send your enquiry yet. Rate limiting has not been configured.";
+    return "This form cannot send your enquiry yet. Rate limiting has not been configured. Your details are still in the form.";
   }
   if (payload.error === "not_configured") {
-    return "This form cannot send your enquiry yet. Email delivery has not been configured.";
+    return "This form cannot send your enquiry yet. Email delivery has not been configured. Your details are still in the form.";
   }
   if (payload.error === "rate_limited") {
     return "Too many enquiries were sent from this network. Please wait and try again.";
@@ -36,7 +36,13 @@ function messageFor(payload: { error?: string; detail?: string }) {
   if (payload.error === "too_large") {
     return "Those photographs are too large to send. Use up to 4 images of 900 KB each.";
   }
-  return "We could not send your enquiry. Please try again shortly.";
+  if (payload.error === "submission_conflict") {
+    return "Those details differ from an enquiry already received. Your entries are still here. Submit again to send them as a new enquiry.";
+  }
+  if (payload.error === "not_configured" && payload.detail === "storage") {
+    return "We could not save your enquiry. Your details are still in the form. Please try again shortly.";
+  }
+  return "We could not send your enquiry. Your details are still in the form. Please try again shortly.";
 }
 
 export function EnquiryForm({ initialService = "" }: { initialService?: string }) {
@@ -45,6 +51,7 @@ export function EnquiryForm({ initialService = "" }: { initialService?: string }
   const errorRef = useRef<HTMLParagraphElement>(null);
   const stepTwoRef = useRef<HTMLHeadingElement>(null);
   const nameRef = useRef<HTMLInputElement>(null);
+  const submissionKey = useRef<string | null>(null);
   const service = (serviceOptions as readonly string[]).includes(initialService) ? initialService : "";
   const [step, setStep] = useState<1 | 2>(1);
   const [errors, setErrors] = useState<FieldErrors>({});
@@ -120,15 +127,21 @@ export function EnquiryForm({ initialService = "" }: { initialService?: string }
 
     setErrors({});
     setStatus({ state: "submitting" });
+    const submission = submissionKey.current ?? crypto.randomUUID();
+    submissionKey.current = submission;
 
     try {
       const response = await fetch(
         "/api/enquiry",
         files.length > 0
-          ? multipartRequest(form, files)
+          ? multipartRequest(form, files, submission)
           : {
               method: "POST",
-              headers: { "content-type": "application/json" },
+              headers: {
+                "content-type": "application/json",
+                "idempotency-key": submission,
+                "x-oh-path": window.location.pathname,
+              },
               body: JSON.stringify(payload),
             },
       );
@@ -136,17 +149,21 @@ export function EnquiryForm({ initialService = "" }: { initialService?: string }
         ok?: boolean;
         error?: string;
         detail?: string;
+        reference?: string;
         fields?: FieldErrors;
       };
 
       if (response.ok && body.ok) {
+        submissionKey.current = null;
         form.reset();
         setStep(1);
-        setStatus({ state: "success" });
+        setStatus({ state: "success", reference: body.reference });
         trackGenerateLead();
         successRef.current?.focus();
         return;
       }
+
+      if (response.status === 409) submissionKey.current = null;
 
       if (body.error === "validation" && body.fields) {
         showErrors(form, body.fields);
@@ -180,6 +197,7 @@ export function EnquiryForm({ initialService = "" }: { initialService?: string }
           className="mb-8 border border-charcoal/20 px-4 py-4 text-base leading-relaxed text-charcoal"
         >
           Your enquiry has been sent. Outdoor Haus has the details you provided and will use them to reply.
+          {status.reference ? ` Reference ${status.reference}.` : ""}
         </p>
       ) : null}
 
@@ -377,12 +395,16 @@ export function EnquiryForm({ initialService = "" }: { initialService?: string }
   );
 }
 
-function multipartRequest(form: HTMLFormElement, files: File[]) {
+function multipartRequest(form: HTMLFormElement, files: File[], submissionKey: string) {
   const data = new FormData(form);
   data.delete("photos");
   for (const file of files) data.append("photos", file);
   data.set("timeline", "");
-  return { method: "POST" as const, body: data };
+  return {
+    method: "POST" as const,
+    headers: { "idempotency-key": submissionKey, "x-oh-path": window.location.pathname },
+    body: data,
+  };
 }
 
 async function photoErrorFor(files: File[]) {

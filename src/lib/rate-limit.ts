@@ -49,7 +49,7 @@ export async function limitEnquiry(
   request: Request,
   fetchImpl: typeof fetch = fetch,
   env: NodeJS.ProcessEnv = process.env,
-  scope: "enquiry" | "kitchen-admin" = "enquiry",
+  scope: "enquiry" | "kitchen-admin" | "consultation" = "enquiry",
 ): Promise<RateLimitResult> {
   const config = readUpstashConfig(env);
 

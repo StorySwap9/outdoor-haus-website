@@ -1,5 +1,5 @@
 import { timingSafeEqual } from "node:crypto";
-import { deliverKitchenNotification } from "@/lib/kitchen-notifications";
+import { deliverDueNotifications } from "@/lib/notification-worker";
 
 function acceptedSecret(presented: string, secret: string | undefined) {
   const configured = secret?.trim() ?? "";
@@ -19,10 +19,9 @@ async function handle(request: Request) {
   const headers = { "cache-control": "no-store" };
   if (!authorized(request)) return Response.json({ ok: false }, { status: 401, headers });
 
-  let processed = 0;
   try {
-    while (processed < 3 && await deliverKitchenNotification()) processed += 1;
-    return Response.json({ ok: true, processed }, { headers });
+    const result = await deliverDueNotifications();
+    return Response.json({ ok: true, processed: result.processed }, { headers });
   } catch {
     console.error("[kitchen-enquiry] notification_worker_failed");
     return Response.json({ ok: false }, { status: 503, headers });
