@@ -1,4 +1,4 @@
-import { del, get, put } from "@vercel/blob";
+import { deleteEnquiryBlobs, enquiryBlobStoreId, putEnquiryBlob, readEnquiryBlob } from "@/lib/enquiry-blob";
 import { KitchenSubmissionConflict, normalizeKitchenEnquiry, type KitchenEnquiryStatus, type KitchenSubmission, type NewKitchenPhoto, type StoredKitchenEnquiry, type StoredPhoto } from "@/lib/kitchen-record";
 
 export const KITCHEN_REDIS_PREFIX = "outdoor-haus:kitchen:v1:";
@@ -148,9 +148,8 @@ export function kitchenRedisConfig(env: NodeJS.ProcessEnv) {
   return { url: url.replace(/\/$/, ""), token };
 }
 
-export function kitchenBlobToken(env: NodeJS.ProcessEnv) {
-  const token = env.KITCHEN_BLOB_READ_WRITE_TOKEN?.trim() ?? "";
-  return token || null;
+export function kitchenBlobConfigured(env: NodeJS.ProcessEnv) {
+  return enquiryBlobStoreId(env);
 }
 
 export function kitchenSaveCommand(args: string[]) {
@@ -179,10 +178,10 @@ function parseScript<T>(value: string): T {
   return JSON.parse(value) as T;
 }
 
-async function discardPhotos(token: string, pathnames: string[], logScope: string) {
+async function discardPhotos(env: NodeJS.ProcessEnv, pathnames: string[], logScope: string) {
   if (pathnames.length === 0) return;
   try {
-    await del(pathnames, { token, abortSignal: AbortSignal.timeout(8000) });
+    await deleteEnquiryBlobs(env, pathnames);
   } catch {
     console.warn(`[${logScope}] photo_cleanup_needs_retry`, { count: pathnames.length });
   }
@@ -203,8 +202,7 @@ export async function redisSaveKitchenEnquiry<T extends PrivateRecord>(
   payload = "",
   prefix = KITCHEN_REDIS_PREFIX,
 ) {
-  const token = kitchenBlobToken(env);
-  if (!token) throw new Error("persistent_kitchen_storage_required");
+  if (!enquiryBlobStoreId(env)) throw new Error("enquiry_blob_not_configured");
   const uploaded: string[] = [];
   const logScope = prefix === KITCHEN_REDIS_PREFIX ? "kitchen-enquiry" : "consultation";
   try {
@@ -212,14 +210,7 @@ export async function redisSaveKitchenEnquiry<T extends PrivateRecord>(
       const photo = record.photos[index];
       const bytes = photos[index]?.bytes;
       if (!photo || !bytes) throw new Error("persistent_kitchen_storage_required");
-      await put(photo.pathname, Buffer.from(bytes), {
-        access: "private",
-        token,
-        contentType: photo.contentType,
-        addRandomSuffix: false,
-        cacheControlMaxAge: 60,
-        abortSignal: AbortSignal.timeout(8000),
-      });
+      await putEnquiryBlob(env, photo.pathname, bytes, photo.contentType);
       uploaded.push(photo.pathname);
     }
     const raw = await command<string>(env, kitchenSaveCommand([
@@ -232,14 +223,14 @@ export async function redisSaveKitchenEnquiry<T extends PrivateRecord>(
       String(Date.parse(record.createdAt)),
     ]));
     const result = parseScript<{ status: string; id?: string; reference?: string }>(raw);
-    if (uploadsDiscardedAfterSave(result.status)) await discardPhotos(token, uploaded, logScope);
+    if (uploadsDiscardedAfterSave(result.status)) await discardPhotos(env, uploaded, logScope);
     if (result.status === "conflict") throw new KitchenSubmissionConflict();
     if ((result.status === "created" || result.status === "exists") && result.id && result.reference) {
       return { id: result.id, reference: result.reference };
     }
     throw new Error("persistent_kitchen_storage_required");
   } catch (error) {
-    if (!(error instanceof KitchenSubmissionConflict)) await discardPhotos(token, uploaded, logScope);
+    if (!(error instanceof KitchenSubmissionConflict)) await discardPhotos(env, uploaded, logScope);
     throw error;
   }
 }
@@ -289,9 +280,8 @@ export async function redisUpdateKitchenEnquiry(
 export async function redisReadStoredPhoto(env: NodeJS.ProcessEnv, enquiryId: string, photoId: string, prefix = KITCHEN_REDIS_PREFIX) {
   const record = await redisGetRecord<{ photos?: { id: string; contentType: string; pathname: string }[] }>(env, enquiryId, prefix);
   const photo = record?.photos?.find((item) => item.id === photoId);
-  const token = kitchenBlobToken(env);
-  if (!photo || !token) return null;
-  const result = await get(photo.pathname, { access: "private", token, abortSignal: AbortSignal.timeout(8000) });
+  if (!photo) return null;
+  const result = await readEnquiryBlob(env, photo.pathname);
   if (!result?.stream) return null;
   return { bytes: new Uint8Array(await new Response(result.stream).arrayBuffer()), contentType: photo.contentType };
 }

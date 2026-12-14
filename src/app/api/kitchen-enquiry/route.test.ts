@@ -48,6 +48,16 @@ function setup() {
 }
 
 describe("POST /api/kitchen-enquiry", () => {
+  it("does not confirm a quote when blob authentication fails", async () => {
+    const response = await handleKitchenEnquiry(requestFor(fields), {
+      flagEnabled: true,
+      rateLimit: async () => ({ ok: true }),
+      save: async () => { throw new Error("enquiry_blob_auth_unavailable"); },
+    });
+    expect(response.status).toBe(503);
+    expect(await response.json()).toEqual({ ok: false, error: "unavailable" });
+  });
+
   it("commits the enquiry and photo even when scheduling fails and email is unconfigured", async () => {
     const { env, handle, schedule } = setup();
     schedule.mockImplementation(() => { throw new Error("scheduler unavailable"); });

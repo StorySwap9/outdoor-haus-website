@@ -11,7 +11,7 @@ Use three services that already fit this repository:
 - The existing Resend account for notification email.
 - Vercel Cron on a Pro project, once a minute, for recovery. The same bearer-protected endpoint accepts an external scheduler when the project is on Hobby.
 
-The Journal Redis database and the Journal Blob store stay separate. Kitchen photographs and customer records are not written into Journal storage. General consultations can use this same enquiry Redis database and private Blob store under a separate key prefix, as described in [consultation storage](consultation-storage.md). `KITCHEN_ENQUIRY_DATA_DIR` is ignored. On Vercel, missing kitchen Redis or Blob credentials fail closed with `persistent_kitchen_storage_required`.
+The Journal Redis database and the Journal Blob store stay separate. Kitchen photographs and customer records are not written into Journal storage. General consultations can use this same enquiry Redis database and private Blob store under a separate key prefix, as described in [consultation storage](consultation-storage.md). `KITCHEN_ENQUIRY_DATA_DIR` is ignored. On Vercel, a missing Redis credential, a missing enquiry store ID, or unavailable OIDC authentication fails closed. The customer is not told the enquiry was received. Enquiry code never reads `BLOB_READ_WRITE_TOKEN` or `BLOB_STORE_ID`.
 
 Each save uploads private photographs first, then runs one Redis script. The script checks the submission key, stores one enquiry, and creates the outbox record together. The same key and same details return the original reference. Changed details on that key return a conflict. A failed script deletes the new private photographs. A duplicate request deletes only the photographs from that duplicate attempt. The customer receives a reference after the record is stored, even when email is delayed. The outbox keeps one lease, a stable Resend idempotency key, and the existing retry intervals of 1 minute, 5 minutes, 30 minutes, and 2 hours. Anonymous photograph requests stay on the existing admin session check.
 
@@ -21,7 +21,7 @@ Records now include a lead source, the collection landing path, an empty quotati
 
 - Create the Redis database as Pay as You Go or a Fixed plan. Turn eviction off. Use one region near the Vercel functions. Do not use the free database for staging or production; an inactive free database is not the durability target.
 - In the Upstash console, enable backups and write down the retention before any staging test. Restore a backup into the staging database and confirm the synthetic reference is still readable.
-- Photographs live only in the private Blob store. There is no public Blob URL. The admin route reads them with the store token. Keep the token in the hosting secret manager.
+- Photographs live only in the private Blob store. There is no public Blob URL. Uploads, reads, and deletes use Vercel OIDC with `KITCHEN_BLOB_READ_WRITE_TOKEN_STORE_ID`. The admin route is the only way to read a customer photograph.
 - Redeploying or replacing a function does not delete Redis or Blob. Local development without those credentials uses process memory and is discarded when the process stops. That local mode is not production-equivalent.
 - A failed commit can leave a private Blob object with no enquiry record. Compare Blob pathnames under `kitchen-enquiries/` with stored photo pathnames before deleting anything.
 
@@ -43,7 +43,7 @@ If the live project is already on Vercel Pro and Resend, the new production cost
 Do this in the provider dashboards. Do not paste secrets into chat.
 
 1. In Upstash, create a Redis database used only for kitchen enquiries. Turn eviction off. Enable backups. Copy the REST URL and REST token into the staging secret manager as `KITCHEN_REDIS_REST_URL` and `KITCHEN_REDIS_REST_TOKEN`.
-2. In Vercel, create a second Blob store and set its access to private. Copy its read-write token to `KITCHEN_BLOB_READ_WRITE_TOKEN`. Leave `BLOB_READ_WRITE_TOKEN` on the Journal store.
+2. In Vercel, create a second private Blob store and connect it to the intended environment with OIDC. Keep the generated `KITCHEN_BLOB_READ_WRITE_TOKEN_STORE_ID`. Do not create a permanent enquiry read-write token. Leave `KITCHEN_BLOB_READ_WRITE_TOKEN_WEBHOOK_PUBLIC_KEY` unused. Leave `BLOB_READ_WRITE_TOKEN` on the Journal store, and do not set `BLOB_STORE_ID`.
 3. In Resend, create a staging API key that can send from a verified domain to a monitored test inbox. Set `RESEND_API_KEY`, `ENQUIRY_FROM_EMAIL`, and `ENQUIRY_TO_EMAIL` on staging only.
 4. Generate two random strings of at least 32 characters. Store one as `KITCHEN_NOTIFICATION_WORKER_SECRET`. On Pro, store the other as `CRON_SECRET`. Vercel Cron sends `Authorization: Bearer` with `CRON_SECRET`. An external scheduler can send the worker secret instead.
 5. Set `KITCHEN_ADMIN_TOKEN` to a random string of at least 16 characters.

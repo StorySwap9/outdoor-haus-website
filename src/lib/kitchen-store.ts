@@ -21,7 +21,7 @@ import {
   memoryUpdateKitchenEnquiry,
 } from "@/lib/kitchen-store-memory";
 import {
-  kitchenBlobToken,
+  kitchenBlobConfigured,
   kitchenRedisConfig,
   redisClaimKitchenNotification,
   redisFinishKitchenNotification,
@@ -55,7 +55,7 @@ export function createKitchenTestEnv(): NodeJS.ProcessEnv {
 
 export function kitchenStorageMode(env: NodeJS.ProcessEnv = process.env) {
   if (env.KITCHEN_STORE_NAMESPACE && kitchenMemoryState(env.KITCHEN_STORE_NAMESPACE)) return "memory" as const;
-  if (kitchenRedisConfig(env) && kitchenBlobToken(env)) return "redis" as const;
+  if (kitchenRedisConfig(env) && kitchenBlobConfigured(env)) return "redis" as const;
   if (env.NODE_ENV === "production" || env.VERCEL === "1") return "unconfigured" as const;
   return "memory" as const;
 }

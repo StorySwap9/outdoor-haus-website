@@ -128,7 +128,8 @@ describe("persistent consultations", () => {
     vi.stubEnv("CONSULTATION_STORAGE_ENABLED", "true");
     vi.stubEnv("KITCHEN_REDIS_REST_URL", "http://insecure.example");
     vi.stubEnv("KITCHEN_REDIS_REST_TOKEN", "short-token");
-    vi.stubEnv("KITCHEN_BLOB_READ_WRITE_TOKEN", "");
+    vi.stubEnv("KITCHEN_BLOB_READ_WRITE_TOKEN_STORE_ID", "");
+    vi.stubEnv("BLOB_READ_WRITE_TOKEN", "vercel_blob_rw_journalstore_secretvalue");
     const send = vi.fn(async () => ({ ok: true as const, id: "email_should_not_send" }));
     const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
     const response = await handleEnquiry(jsonRequest(valid, randomUUID()), {
@@ -144,8 +145,22 @@ describe("persistent consultations", () => {
     expect(send).not.toHaveBeenCalled();
     expect(JSON.stringify(errorSpy.mock.calls)).toContain("invalid_redis_url");
     expect(JSON.stringify(errorSpy.mock.calls)).not.toContain("short-token");
-    expect(inspectConsultationCredentials().problems).toContain("missing_blob_token");
+    expect(inspectConsultationCredentials().problems).toContain("missing_blob_store_id");
     errorSpy.mockRestore();
+  });
+
+  it("does not confirm an enquiry when blob authentication fails", async () => {
+    enableStorage();
+    const send = vi.fn(async () => ({ ok: true as const, id: "email_should_not_send" }));
+    const response = await handleEnquiry(jsonRequest(valid, randomUUID()), {
+      rateLimit: async () => ({ ok: true }),
+      send,
+      mailConfig: mail,
+      save: async () => { throw new Error("enquiry_blob_auth_unavailable"); },
+    });
+    expect(response.status).toBe(503);
+    expect(await response.json()).toEqual({ ok: false, error: "unavailable" });
+    expect(send).not.toHaveBeenCalled();
   });
 
   it("keeps the legacy email path while persistent storage is disabled", async () => {

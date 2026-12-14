@@ -4,7 +4,7 @@ General consultations stay on `/api/enquiry`. Kitchen quotations stay on `/api/k
 
 `CONSULTATION_STORAGE_ENABLED` must be exactly `true` before a consultation is saved. Any other value keeps the current email-only contact form. The Kitchen Collection flag does not control this path. While the consultation flag is off, the live contact form does not need the kitchen Redis or Blob credentials.
 
-When the flag is exactly `true`, a missing or invalid Redis URL, Redis token, or Blob token is logged as a credential code and the request returns `not_configured`. The server does not send the email instead. A later storage error returns `unavailable` and does not tell the customer the enquiry was received. The form keeps the entered values. The same submission key and the same details return the original reference. Changed details on that key return a conflict, leave the form filled, and the next submit uses a new key.
+When the flag is exactly `true`, a missing or invalid Redis URL, Redis token, or enquiry Blob store ID is logged as a credential code and the request returns `not_configured`. The server does not send the email instead. A later storage or OIDC authentication error returns `unavailable` and does not tell the customer the enquiry was received. The form keeps the entered values. The same submission key and the same details return the original reference. Changed details on that key return a conflict, leave the form filled, and the next submit uses a new key.
 
 The save uploads private photographs, then runs one Redis script that stores the enquiry, the submission key, and the notification job together. A duplicate or failed script deletes only the photographs from that attempt. Photographs are re-encoded to WebP. The original file and its metadata are not stored. Anonymous requests cannot read them. A signed-in administrator reads them through `/api/admin/consultations/{id}/photos/{photoId}`.
 
@@ -23,7 +23,7 @@ To delete one consultation, sign in to the dashboard and copy the reference and 
 Do this only after you approve a production change. Leave `CONSULTATION_STORAGE_ENABLED` unset on production until then. The contact form continues to send email.
 
 1. Confirm the kitchen Redis database has eviction off and backups enabled, and that the Blob store is private. Consultations share those two services. They do not need a second database or a second Blob store.
-2. On staging, set `CONSULTATION_STORAGE_ENABLED` to exactly `true` together with `KITCHEN_REDIS_REST_URL`, `KITCHEN_REDIS_REST_TOKEN`, and `KITCHEN_BLOB_READ_WRITE_TOKEN`. Use staging-only values.
+2. On staging, set `CONSULTATION_STORAGE_ENABLED` to exactly `true` together with `KITCHEN_REDIS_REST_URL`, `KITCHEN_REDIS_REST_TOKEN`, and `KITCHEN_BLOB_READ_WRITE_TOKEN_STORE_ID`. The store must be connected with Vercel OIDC. Do not set an enquiry read-write token or `BLOB_STORE_ID`. Use staging-only values.
 3. Submit a synthetic consultation with a non-sensitive photograph. Confirm the reference appears, the admin list shows it, an anonymous photo request fails, and a signed-in request opens the photograph. Repeat one request and confirm it does not create a second record.
 4. Stop the email provider or use a bad recipient in a staging-only test and confirm the record remains with a failed or retrying notification. Restore delivery and confirm the worker sends it once.
 5. After that check passes, set the same flag and the same shared credential names on production. From that moment, a storage failure must not be patched by turning the flag off in the middle of a request. Customers who received an error still have their form entries and can submit again.
@@ -64,7 +64,7 @@ These already belong on the live project. Do not rename them for consultations.
 Set these on the protected `staging` custom environment only. Generate new random values. Do not copy production secrets into chat.
 
 - `KITCHEN_REDIS_REST_URL` and `KITCHEN_REDIS_REST_TOKEN` for a staging enquiry database, or the approved shared staging database
-- `KITCHEN_BLOB_READ_WRITE_TOKEN` for a private staging Blob store
+- `KITCHEN_BLOB_READ_WRITE_TOKEN_STORE_ID` for the private staging Blob store. Vercel injects the OIDC token. `KITCHEN_BLOB_READ_WRITE_TOKEN_WEBHOOK_PUBLIC_KEY` is unused. Do not set `BLOB_STORE_ID`.
 - `KITCHEN_ADMIN_TOKEN`, at least 16 characters
 - `KITCHEN_NOTIFICATION_WORKER_SECRET` and `CRON_SECRET`, each at least 32 characters and different from each other
 - `CONSULTATION_STORAGE_ENABLED=true` only while the three store credentials above are valid
@@ -75,7 +75,7 @@ Set these on the protected `staging` custom environment only. Generate new rando
 
 Add these only when production persistence is approved. Leave the consultation flag unset until that deployment.
 
-- `KITCHEN_REDIS_REST_URL`, `KITCHEN_REDIS_REST_TOKEN`, `KITCHEN_BLOB_READ_WRITE_TOKEN` if kitchen storage is not already set
+- `KITCHEN_REDIS_REST_URL`, `KITCHEN_REDIS_REST_TOKEN`, and `KITCHEN_BLOB_READ_WRITE_TOKEN_STORE_ID` if kitchen storage is not already set. OIDC is injected by Vercel. Do not set `BLOB_STORE_ID`.
 - `KITCHEN_ADMIN_TOKEN`, `KITCHEN_NOTIFICATION_WORKER_SECRET`, `CRON_SECRET`
 - `CONSULTATION_STORAGE_ENABLED=true` after the staging check
 
@@ -86,7 +86,7 @@ Add these only when production persistence is approved. Leave the consultation f
 
 ### Shared infrastructure credentials
 
-`KITCHEN_REDIS_REST_URL`, `KITCHEN_REDIS_REST_TOKEN`, and `KITCHEN_BLOB_READ_WRITE_TOKEN` are shared by kitchen quotations and consultations. The key prefix and Blob directory keep the records apart. `UPSTASH_REDIS_REST_URL` remains the rate-limit database. `BLOB_READ_WRITE_TOKEN` remains the Journal store.
+`KITCHEN_REDIS_REST_URL`, `KITCHEN_REDIS_REST_TOKEN`, and `KITCHEN_BLOB_READ_WRITE_TOKEN_STORE_ID` are shared by kitchen quotations and consultations. The key prefix and Blob directory keep the records apart. Hosted Blob calls authenticate with Vercel OIDC for that store ID. `UPSTASH_REDIS_REST_URL` remains the rate-limit database. `BLOB_READ_WRITE_TOKEN` remains the Journal store. Do not set `BLOB_STORE_ID`.
 
 ## Cost
 

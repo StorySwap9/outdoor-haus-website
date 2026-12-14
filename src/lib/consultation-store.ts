@@ -25,7 +25,7 @@ import type { LeadStatus } from "@/lib/enquiry-status";
 import { kitchenMemoryState } from "@/lib/kitchen-store-memory";
 import type { NewKitchenPhoto, StoredPhoto } from "@/lib/kitchen-record";
 import {
-  kitchenBlobToken,
+  kitchenBlobConfigured,
   kitchenRedisConfig,
   redisClaimKitchenNotification,
   redisFinishKitchenNotification,
@@ -41,7 +41,7 @@ type Finish = { enquiryId: string; token: string; status: "pending" | "retrying"
 export function consultationStorageMode(env: NodeJS.ProcessEnv = process.env) {
   if (!isConsultationStorageEnabled(env)) return "disabled" as const;
   if (env.KITCHEN_STORE_NAMESPACE && kitchenMemoryState(env.KITCHEN_STORE_NAMESPACE)) return "memory" as const;
-  if (kitchenRedisConfig(env) && kitchenBlobToken(env) && inspectConsultationCredentials(env).ready) return "redis" as const;
+  if (kitchenRedisConfig(env) && kitchenBlobConfigured(env) && inspectConsultationCredentials(env).ready) return "redis" as const;
   return "unconfigured" as const;
 }
 
