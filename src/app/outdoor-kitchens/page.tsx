@@ -123,11 +123,31 @@ export default function KitchenCollectionPage() {
           <h1 id="collection-heading" className="mt-3 max-w-3xl text-balance font-serif text-[clamp(3.125rem,7.5vw,7.5rem)] leading-[0.86] tracking-tight">
             {kitchenCollection.heading}
           </h1>
-          <p className="mt-4 max-w-sm text-sm leading-relaxed sm:text-base">{kitchenCollection.introduction}</p>
+          <p className="mt-4 max-w-xl text-sm leading-relaxed sm:text-base">{kitchenCollection.introduction}</p>
           <a href="#models-heading" className="mt-6 inline-flex min-h-12 items-center gap-7 bg-sand px-5 text-sm font-medium text-charcoal transition-colors hover:bg-white focus-visible:outline-white motion-reduce:transition-none">
             Explore the Collection <span aria-hidden="true">↓</span>
           </a>
         </div>
+      </section>
+
+      <section aria-labelledby="approach-heading" className={`${container} border-b border-charcoal/10 py-10 lg:py-14`}>
+        <p className={eyebrow}>A more considered approach</p>
+        <h2 id="approach-heading" className={`${heading} mt-3 max-w-4xl text-balance`}>Outdoor kitchens, simplified.</h2>
+        <p className="mt-4 max-w-2xl text-sm leading-relaxed sm:text-base">We’ve taken the complexity out of designing an outdoor kitchen, without compromising on design or individuality.</p>
+        <ol className="mt-8 grid gap-8 border-t border-charcoal/15 pt-6 sm:grid-cols-3 sm:gap-10">
+          <li>
+            <h3 className="font-serif text-2xl tracking-tight">01 — Choose.</h3>
+            <p className="mt-2 max-w-xs text-sm leading-relaxed">Select one of three curated kitchen designs.</p>
+          </li>
+          <li>
+            <h3 className="font-serif text-2xl tracking-tight">02 — Personalize.</h3>
+            <p className="mt-2 max-w-xs text-sm leading-relaxed">Explore finishes, countertops and equipment.</p>
+          </li>
+          <li>
+            <h3 className="font-serif text-2xl tracking-tight">03 — Make it yours.</h3>
+            <p className="mt-2 max-w-xs text-sm leading-relaxed">Request a tailored quote. We’ll refine the details, manufacture and install.</p>
+          </li>
+        </ol>
       </section>
 
       <Breadcrumbs items={breadcrumbs} />
@@ -150,8 +170,8 @@ export default function KitchenCollectionPage() {
                   <p className="mt-3 max-w-[20rem] text-sm leading-relaxed sm:text-base">{model.tagline}</p>
                   <p className="mt-2 text-sm">Nominal {model.configuration === "L-shaped" ? "footprint" : "size"} · {nominalDimensionCopy(model).primary}</p>
                   <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2">
-                    <Link href={modelPath} aria-label={`Discover ${model.name}`} className={primary}>Discover <span aria-hidden="true">↗</span></Link>
-                    <Link href={`${configure}?model=${model.id}`} aria-label={`Personalize ${model.name}`} className={secondary}>Personalize <span aria-hidden="true">↗</span></Link>
+                    <Link href={`${configure}?model=${model.id}`} aria-label={`Personalize ${model.name}`} className={primary}>Personalize <span aria-hidden="true">↗</span></Link>
+                    <Link href={modelPath} aria-label={`Discover ${model.name}`} className={secondary}>Discover <span aria-hidden="true">↗</span></Link>
                   </div>
                 </div>
               </li>
@@ -215,8 +235,8 @@ export default function KitchenCollectionPage() {
         <div className={container}>
           <div className="flex flex-wrap items-end justify-between gap-5">
             <div>
-              <h2 id="custom-heading" className={heading}>Make it yours.</h2>
-              <p className="mt-3 max-w-md text-sm leading-relaxed sm:text-base">Choose a cabinet colour, worktop and barbecue that suit the way you cook.</p>
+              <h2 id="custom-heading" className={`${heading} max-w-3xl text-balance`}>Your kitchen. Without the guesswork.</h2>
+              <p className="mt-3 max-w-xl text-sm leading-relaxed sm:text-base">Explore 27 kitchen and finish combinations. Compare materials, select your equipment and visualize your outdoor kitchen before requesting a personalized quote.</p>
             </div>
             <Link href={configure} className="inline-flex min-h-12 items-center gap-6 bg-sand px-5 text-sm font-medium text-charcoal transition-colors hover:bg-white focus-visible:outline-white motion-reduce:transition-none">
               Personalize your kitchen <span aria-hidden="true">↗</span>

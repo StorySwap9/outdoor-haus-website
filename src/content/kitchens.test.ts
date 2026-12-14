@@ -9,6 +9,7 @@ describe("kitchen catalog", () => {
   it("publishes three models with consistent nominal dimensions and no prices", () => {
     expect(kitchenModels.map((model) => model.code)).toEqual(["OH–K01", "OH–K02", "OH–K03"]);
     expect(kitchenCollection.pricingVisible).toBe(false);
+    expect(kitchenCollection.faqs.map((item) => item.question)).toContain("How much does an outdoor kitchen cost?");
     const published = JSON.stringify({ kitchenModels, kitchenCollection, constructionFeatures });
     expect(published).not.toMatch(/\bAED\b|\$\d/);
 

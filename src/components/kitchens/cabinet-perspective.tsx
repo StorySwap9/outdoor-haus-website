@@ -70,10 +70,14 @@ export function CabinetPerspective({ selection, photographs, visual }: {
         })}
       </div>
       <figcaption aria-live="polite" className="mt-2 min-h-[4lh] text-sm leading-relaxed text-charcoal sm:min-h-[2lh]">
-        {visual.src === frame.front.src ? visual.notice : failed === visual.src
+        <p>Design visualization. Final dimensions, materials and specifications are confirmed during consultation.</p>
+        {visual.src !== frame.front.src ? <p className="mt-1">{failed === visual.src
           ? "The selected image couldn’t load. The previous reference is still shown."
-          : "Showing the previous reference while the selected image loads."}
-        {visible.standardBBQNote && <span className="mt-1 block text-xs">{visible.standardBBQNote}</span>}
+          : "Showing the previous reference while the selected image loads."}</p>
+          : visual.notice.startsWith("Illustrative") || visual.notice.includes("pending final review")
+            ? <p className="mt-1">{visual.notice}</p>
+            : null}
+        {visible.standardBBQNote && <p className="mt-1 text-xs">{visible.standardBBQNote}</p>}
       </figcaption>
     </figure>
   );

@@ -48,8 +48,9 @@ export function KitchenGallery({
         <figure className={zoomed ? "min-w-[150%]" : "mx-auto max-w-7xl"}>
           <KitchenRender src={visual.src} alt={visual.alt} sizes={zoomed ? "150vw" : "(min-width: 1280px) 1280px, 100vw"} />
           <figcaption className="mt-2 text-sm leading-relaxed">
-            {visual.notice}
-            {visual.standardBBQNote && <span className="mt-1 block text-xs">{visual.standardBBQNote}</span>}
+            <p>Design visualization. Final dimensions, materials and specifications are confirmed during consultation.</p>
+            {(visual.notice.startsWith("Illustrative") || visual.notice.includes("pending final review")) && <p className="mt-1">{visual.notice}</p>}
+            {visual.standardBBQNote && <p className="mt-1 text-xs">{visual.standardBBQNote}</p>}
           </figcaption>
         </figure>
       </dialog>

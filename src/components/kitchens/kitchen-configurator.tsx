@@ -4,8 +4,8 @@ import Image from "next/image";
 import dynamic from "next/dynamic";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import {
-  cabinetFinishes, countertopFinishes,
-  getKitchenModel, kitchenModels, nominalDimensionCopy,
+  barbecueEquipment, cabinetFinishes, countertopFinishes,
+  getKitchenModel, kitchenModels, modificationLabels, nominalDimensionCopy,
 } from "@/content/kitchens";
 import { KitchenGallery } from "@/components/kitchens/kitchen-gallery";
 import {
@@ -43,7 +43,9 @@ export function KitchenConfigurator({ initial, startAtQuote, photographs, applia
   const [override, setOverride] = useState<KitchenConfiguration>();
   const merged = { ...base, ...initial };
   const config = override ?? { ...merged, ...standardKitchenLayout(merged.orientation, merged.modifications) };
-  const [section, setSection] = useState<number | null>(initial.countertop ? 2 : initial.cabinet ? 1 : 0);
+  const [openSections, setOpenSections] = useState<ReadonlySet<number>>(() => new Set([0]));
+  const previewRef = useRef<HTMLDivElement>(null);
+  const [stickPreview, setStickPreview] = useState(false);
   const [showQuote, setShowQuote] = useState(startAtQuote);
   const [shareLink, setShareLink] = useState("");
   const [saveMessage, setSaveMessage] = useState("");
@@ -66,6 +68,25 @@ export function KitchenConfigurator({ initial, startAtQuote, photographs, applia
     if (started.current) return;
     started.current = true;
     trackKitchenEvent("start_kitchen_configuration", { kitchen_model: config.model });
+  }, [config.model]);
+
+  useEffect(() => {
+    const preview = previewRef.current;
+    if (!preview) return;
+    const desktop = window.matchMedia("(min-width: 1024px)");
+    const measure = () => {
+      setStickPreview(desktop.matches && preview.scrollHeight > 0 && preview.scrollHeight <= window.innerHeight - 96);
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(preview);
+    window.addEventListener("resize", measure);
+    desktop.addEventListener("change", measure);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("resize", measure);
+      desktop.removeEventListener("change", measure);
+    };
   }, [config.model]);
 
   useEffect(() => {
@@ -155,9 +176,20 @@ export function KitchenConfigurator({ initial, startAtQuote, photographs, applia
     </div>,
   ];
 
+  const selections = sectionSelections(config);
+
+  function toggleSection(index: number) {
+    setOpenSections((current) => {
+      const next = new Set(current);
+      if (next.has(index)) next.delete(index);
+      else next.add(index);
+      return next;
+    });
+  }
+
   return <>
     <div className="grid min-w-0 items-start gap-7 lg:grid-cols-[minmax(0,65fr)_minmax(0,35fr)] xl:gap-12">
-      <div className="min-w-0 lg:sticky lg:top-24 lg:flex lg:flex-col">
+      <div ref={previewRef} className={`min-w-0 lg:flex lg:flex-col ${stickPreview ? "lg:sticky lg:top-24" : ""}`}>
         <KitchenGallery selection={config} photographs={photographs} switchMaterials />
         <div className="fixed inset-x-0 bottom-0 z-30 flex items-center justify-between gap-3 border-t border-charcoal/15 bg-sand px-5 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] lg:static lg:order-first lg:mb-4 lg:border-y lg:bg-transparent lg:px-0 lg:py-3">
           <div className="min-w-0"><p className="truncate font-serif text-2xl leading-none">{model?.name}</p>
@@ -166,15 +198,27 @@ export function KitchenConfigurator({ initial, startAtQuote, photographs, applia
         </div>
       </div>
       <div className="min-w-0">
-        <h2 className="mb-2 font-serif text-4xl tracking-tight">Your kitchen</h2>
-        {steps.map((label, index) => <div className="border-t border-charcoal/20" key={label}>
-          <h3><button aria-expanded={section === index} aria-controls={`kitchen-option-${index}`} type="button"
-            onClick={() => setSection(section === index ? null : index)}
-            className="flex min-h-12 w-full items-center justify-between gap-4 text-left">
-            <span className="font-medium">{label}</span><span aria-hidden="true">{section === index ? "−" : "+"}</span>
-          </button></h3>
-          <div id={`kitchen-option-${index}`} hidden={section !== index} className="pb-5">{section === index ? groups[index] : null}</div>
-        </div>)}
+        <h2 className="font-serif text-4xl tracking-tight">Make it yours.</h2>
+        <p className="mt-2 mb-4 max-w-prose text-sm leading-relaxed">Choose your kitchen, explore finishes and personalize the details to suit your outdoor space.</p>
+        {steps.map((label, index) => {
+          const open = openSections.has(index);
+          const selection = selections[index];
+          return <div className="border-t border-charcoal/20" key={label}>
+            <h3><button aria-expanded={open} aria-controls={`kitchen-option-${index}`} type="button"
+              onClick={() => toggleSection(index)}
+              className="flex min-h-12 w-full items-center justify-between gap-4 py-2 text-left">
+              <span className="min-w-0">
+                <span className="block font-medium">{label}</span>
+                {!open && selection ? <span className="mt-1 flex items-center gap-2 text-sm font-normal">
+                  {selection.swatch ? <span aria-hidden="true" className="size-3 shrink-0 border border-charcoal/25" style={{ backgroundColor: selection.swatch }} /> : null}
+                  <span className="truncate">{selection.label}</span>
+                </span> : null}
+              </span>
+              <span aria-hidden="true">{open ? "−" : "+"}</span>
+            </button></h3>
+            <div id={`kitchen-option-${index}`} hidden={!open} className="pb-5">{open ? groups[index] : null}</div>
+          </div>;
+        })}
         <section aria-labelledby="summary-heading" className="mt-6 bg-[#e5ddcf] p-4 sm:p-6">
           <h2 id="summary-heading" className="font-serif text-3xl">Configuration summary</h2>
           <Summary rows={summary} />
@@ -202,6 +246,23 @@ export function KitchenConfigurator({ initial, startAtQuote, photographs, applia
       </aside>
     </section>}
   </>;
+}
+
+function sectionSelections(config: KitchenConfiguration) {
+  const model = getKitchenModel(config.model);
+  const cabinet = cabinetFinishes.find((item) => item.id === config.cabinet);
+  const countertop = countertopFinishes.find((item) => item.id === config.countertop);
+  const equipment = barbecueEquipment.find((item) => item.id === config.equipment);
+  const changes = modificationLabels(standardKitchenLayout(config.orientation, config.modifications).modifications);
+  const requirements = config.requirements.trim();
+  const customization = [...changes, ...(requirements ? [requirements] : [])];
+  return [
+    { label: model?.name ?? "" },
+    { label: cabinet?.name ?? "", swatch: cabinet?.swatch },
+    { label: countertop?.name ?? "", swatch: countertop?.swatch },
+    { label: equipment?.name ?? "" },
+    { label: customization.length > 0 ? customization.join(", ") : "No changes requested" },
+  ];
 }
 
 function Summary({ rows }: { rows: ReturnType<typeof summarizeKitchen> }) {

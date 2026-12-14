@@ -254,7 +254,8 @@ export const kitchenCollection = {
   description:
     "Aluminum outdoor kitchens for Dubai villas. Compare The Essential, The Signature, and The Entertainer, then configure a custom BBQ kitchen and request a quotation.",
   heading: "The art of cooking outdoors.",
-  introduction: "Three outdoor kitchens designed in Dubai for cooking, gathering and living well outside.",
+  introduction:
+    "Three considered designs. A curated selection of finishes. A simpler way to create your outdoor kitchen.",
   pricingVisible: false,
   faqs: [
     {
@@ -268,9 +269,9 @@ export const kitchenCollection = {
         "Yes. Tell us the size of your terrace when you request a quote. We’ll review the fit and appliance requirements with you.",
     },
     {
-      question: "Is a price shown for the collection?",
+      question: "How much does an outdoor kitchen cost?",
       answer:
-        "We prepare a quotation for your chosen configuration after reviewing the terrace.",
+        "Pricing depends on your chosen kitchen, finishes, equipment and site requirements. Personalize your preferred design using our online configurator, and we’ll prepare a tailored quotation for your outdoor space.",
     },
     {
       question: "Are the appliances confirmed?",
