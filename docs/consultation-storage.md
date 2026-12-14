@@ -57,14 +57,15 @@ These already belong on the live project. Do not rename them for consultations.
 - `RESEND_API_KEY`, `ENQUIRY_FROM_EMAIL`, `ENQUIRY_TO_EMAIL`
 - `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN` for rate limiting only
 - `NEXT_PUBLIC_GA_MEASUREMENT_ID`
-- Journal OAuth, `NEXTAUTH_SECRET`, `NEXTAUTH_URL`, `JOURNAL_ADMIN_GITHUB_IDS`, `BLOB_READ_WRITE_TOKEN`, and the Journal Redis variables
+- Journal OAuth, `NEXTAUTH_SECRET`, `NEXTAUTH_URL`, `JOURNAL_ADMIN_GITHUB_IDS`, `BLOB_READ_WRITE_TOKEN` for production and Preview Journal photographs, and the Journal Redis variables
 
 ### New staging variables
 
 Set these on the protected `staging` custom environment only. Generate new random values. Do not copy production secrets into chat.
 
 - `KITCHEN_REDIS_REST_URL` and `KITCHEN_REDIS_REST_TOKEN` for a staging enquiry database, or the approved shared staging database
-- `KITCHEN_BLOB_READ_WRITE_TOKEN_STORE_ID` for the private staging Blob store. Vercel injects the OIDC token. `KITCHEN_BLOB_READ_WRITE_TOKEN_WEBHOOK_PUBLIC_KEY` is unused. Do not set `BLOB_STORE_ID`.
+- `KITCHEN_BLOB_READ_WRITE_TOKEN_STORE_ID` for the private enquiry Blob store. Vercel injects the OIDC token. `KITCHEN_BLOB_READ_WRITE_TOKEN_WEBHOOK_PUBLIC_KEY` is unused.
+- `JOURNAL_BLOB_READ_WRITE_TOKEN_STORE_ID` for the private staging Journal Blob store. Staging Journal media uses that store ID with OIDC and does not fall back to `BLOB_READ_WRITE_TOKEN`. Do not set `BLOB_STORE_ID`.
 - `KITCHEN_ADMIN_TOKEN`, at least 16 characters
 - `KITCHEN_NOTIFICATION_WORKER_SECRET` and `CRON_SECRET`, each at least 32 characters and different from each other
 - `CONSULTATION_STORAGE_ENABLED=true` only while the three store credentials above are valid
@@ -86,7 +87,7 @@ Add these only when production persistence is approved. Leave the consultation f
 
 ### Shared infrastructure credentials
 
-`KITCHEN_REDIS_REST_URL`, `KITCHEN_REDIS_REST_TOKEN`, and `KITCHEN_BLOB_READ_WRITE_TOKEN_STORE_ID` are shared by kitchen quotations and consultations. The key prefix and Blob directory keep the records apart. Hosted Blob calls authenticate with Vercel OIDC for that store ID. Production rate limiting remains `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN`. Staging rate limiting remains `RATELIMIT_KV_REST_API_URL` and `RATELIMIT_KV_REST_API_TOKEN`. `BLOB_READ_WRITE_TOKEN` remains the Journal store. Do not set `BLOB_STORE_ID`.
+`KITCHEN_REDIS_REST_URL`, `KITCHEN_REDIS_REST_TOKEN`, and `KITCHEN_BLOB_READ_WRITE_TOKEN_STORE_ID` are shared by kitchen quotations and consultations. The key prefix and Blob directory keep the records apart. Hosted Blob calls authenticate with Vercel OIDC for that store ID. Production rate limiting remains `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN`. Staging rate limiting remains `RATELIMIT_KV_REST_API_URL` and `RATELIMIT_KV_REST_API_TOKEN`. Production and Preview Journal photographs use `BLOB_READ_WRITE_TOKEN`. Staging Journal photographs use `JOURNAL_BLOB_READ_WRITE_TOKEN_STORE_ID` with OIDC. Do not set `BLOB_STORE_ID`.
 
 ## Cost
 
