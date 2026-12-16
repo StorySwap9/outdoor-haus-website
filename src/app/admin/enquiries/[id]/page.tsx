@@ -2,6 +2,8 @@ import { notificationLabel } from "@/lib/kitchen-notifications";
 import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { EnquiryAdminNav } from "@/app/admin/enquiry-nav";
+import { JournalSessionButton } from "@/app/admin/journal/session-buttons";
 import { currentAdmin } from "@/lib/admin-guard";
 import {
   cabinetFinishes,
@@ -86,7 +88,11 @@ async function AdminEnquiryDetail({ params }: { params: Promise<{ id: string }> 
 
   return (
     <section className="mx-auto max-w-3xl px-6 py-16 md:px-10">
-      <p className="text-sm text-charcoal">
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <EnquiryAdminNav current="kitchens" className="flex flex-wrap gap-x-6 gap-y-2 text-sm text-charcoal" />
+        <JournalSessionButton signedIn returnPath="/admin/enquiries" appearance="enquiry" />
+      </div>
+      <p className="mt-6 text-sm text-charcoal">
         <Link href="/admin/enquiries" className="underline underline-offset-4">
           Kitchen enquiries
         </Link>

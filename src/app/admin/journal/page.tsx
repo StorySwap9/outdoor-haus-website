@@ -1,3 +1,4 @@
+import { EnquiryAdminNav } from "@/app/admin/enquiry-nav";
 import { articleSections, imageSection } from "@/lib/journal/article-layout";
 import type { Metadata } from "next";
 import Image from "next/image";
@@ -220,7 +221,8 @@ async function Dashboard({ searchParams }: { searchParams: PageProps<"/admin/jou
 export default function AdminJournalPage({ searchParams }: PageProps<"/admin/journal">) {
   return (
     <main id="main" className="mx-auto max-w-5xl px-6 py-16">
-      <h1 className="mb-8 font-serif text-5xl">Manage the Journal</h1>
+      <h1 className="font-serif text-5xl">Manage the Journal</h1>
+      <EnquiryAdminNav current="journal" className="mt-6 mb-8 flex flex-wrap gap-x-6 gap-y-2 text-sm text-charcoal" />
       <Suspense fallback={<p>Loading journal administration…</p>}><Dashboard searchParams={searchParams} /></Suspense>
     </main>
   );

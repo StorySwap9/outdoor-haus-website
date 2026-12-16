@@ -1,3 +1,5 @@
+import { existsSync } from "node:fs";
+import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { sameOrigin } from "@/lib/admin-guard";
 
@@ -24,5 +26,12 @@ describe("same-origin admin check", () => {
     expect(sameOrigin(request("https://admin.example"))).toBe(true);
     expect(sameOrigin(request("https://admin.example:443"))).toBe(false);
     expect(sameOrigin(request("http://admin.example"))).toBe(false);
+  });
+});
+
+describe("retired shared token", () => {
+  it("no longer has a sign-in route or cookie signer", () => {
+    expect(existsSync(resolve("src/app/api/admin/session/route.ts"))).toBe(false);
+    expect(existsSync(resolve("src/lib/admin-session.ts"))).toBe(false);
   });
 });

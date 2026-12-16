@@ -33,6 +33,13 @@ const nextConfig: NextConfig = {
         source: "/admin/:path*",
         headers: adminDocumentHeaders("no-referrer"),
       },
+      {
+        source: "/api/admin/:path*",
+        headers: [
+          { key: "Cache-Control", value: "private, no-store" },
+          { key: "X-Robots-Tag", value: "noindex, nofollow" },
+        ],
+      },
       ...adminFormPageSources.map((source) => ({
         source,
         headers: adminDocumentHeaders("strict-origin"),

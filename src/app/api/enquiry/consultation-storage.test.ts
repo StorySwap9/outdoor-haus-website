@@ -4,7 +4,12 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { POST as updateConsultation } from "@/app/api/admin/consultations/[id]/route";
 import { GET as readPhoto } from "@/app/api/admin/consultations/[id]/photos/[photoId]/route";
 import { handleEnquiry } from "@/app/api/enquiry/route";
-import { createAdminSession } from "@/lib/admin-session";
+
+const adminSession = vi.hoisted(() => ({ allowed: false }));
+
+vi.mock("@/lib/journal/auth", () => ({
+  isJournalAdmin: async () => adminSession.allowed,
+}));
 import { inspectConsultationCredentials } from "@/lib/consultation-credentials";
 import { deliverConsultationNotification } from "@/lib/consultation-notifications";
 import { consultationStorageMode, getConsultationEnquiry, listConsultationEnquiries, readConsultationPhoto } from "@/lib/consultation-store";
@@ -52,6 +57,7 @@ const kitchen = {
 } satisfies KitchenEnquiryInput;
 
 afterEach(() => {
+  adminSession.allowed = false;
   vi.unstubAllEnvs();
   vi.restoreAllMocks();
 });
@@ -179,8 +185,6 @@ describe("persistent consultations", () => {
 
   it("stores a private re-encoded photograph and hides it from anonymous requests", async () => {
     const env = enableStorage();
-    const token = "synthetic-admin-token";
-    vi.stubEnv("KITCHEN_ADMIN_TOKEN", token);
     const fixture = await sharp({ create: { width: 8, height: 8, channels: 3, background: "#EFE7DB" } }).png().toBuffer();
     const response = await handleEnquiry(photoRequest(new File([new Uint8Array(fixture)], "terrace.png", { type: "image/png" })), {
       rateLimit: async () => ({ ok: true }),
@@ -194,8 +198,13 @@ describe("persistent consultations", () => {
       params: Promise.resolve({ id: saved.id, photoId: saved.photos[0].id }),
     });
     expect(anonymous.status).toBe(401);
-    const session = createAdminSession(token);
-    const opened = await readPhoto(new Request("http://localhost/photo", { headers: { cookie: `oh_admin=${session}` } }), {
+    expect(anonymous.headers.get("cache-control")).toContain("no-store");
+    const legacy = await readPhoto(new Request("http://localhost/photo", { headers: { cookie: "oh_admin=v1.9999999999999.forged" } }), {
+      params: Promise.resolve({ id: saved.id, photoId: saved.photos[0].id }),
+    });
+    expect(legacy.status).toBe(401);
+    adminSession.allowed = true;
+    const opened = await readPhoto(new Request("http://localhost/photo"), {
       params: Promise.resolve({ id: saved.id, photoId: saved.photos[0].id }),
     });
     expect(opened.status).toBe(200);
@@ -218,15 +227,17 @@ describe("persistent consultations", () => {
 
   it("records follow-up notes for a signed-in administrator only", async () => {
     const env = enableStorage();
-    const token = "synthetic-admin-token";
-    vi.stubEnv("KITCHEN_ADMIN_TOKEN", token);
     await handleEnquiry(jsonRequest(valid, randomUUID()), { rateLimit: async () => ({ ok: true }), schedule: vi.fn() });
     const saved = (await listConsultationEnquiries(env))[0];
     const denied = await updateConsultation(noteRequest(saved.id), { params: Promise.resolve({ id: saved.id }) });
     expect(denied.status).toBe(401);
-    const session = createAdminSession(token);
-    const savedNotes = await updateConsultation(noteRequest(saved.id, session), { params: Promise.resolve({ id: saved.id }) });
+    expect(denied.headers.get("cache-control")).toContain("no-store");
+    adminSession.allowed = true;
+    const crossOrigin = await updateConsultation(noteRequest(saved.id, "https://evil.example"), { params: Promise.resolve({ id: saved.id }) });
+    expect(crossOrigin.status).toBe(401);
+    const savedNotes = await updateConsultation(noteRequest(saved.id), { params: Promise.resolve({ id: saved.id }) });
     expect(savedNotes.status).toBe(303);
+    expect(savedNotes.headers.get("cache-control")).toContain("no-store");
     const updated = await getConsultationEnquiry(saved.id, env);
     expect(updated?.status).toBe("in_review");
     expect(updated?.notes).toBe("Call tomorrow morning.");
@@ -328,16 +339,15 @@ function photoRequest(file: File) {
   });
 }
 
-function noteRequest(id: string, session?: string) {
+function noteRequest(id: string, origin = "http://localhost") {
   const form = new FormData();
   form.set("status", "in_review");
   form.set("notes", "Call tomorrow morning.");
+  const headers = new Headers();
+  if (origin) headers.set("origin", origin);
   return new Request(`http://localhost/api/admin/consultations/${id}`, {
     method: "POST",
-    headers: {
-      origin: "http://localhost",
-      ...(session ? { cookie: `oh_admin=${session}` } : {}),
-    },
+    headers,
     body: form,
   });
 }

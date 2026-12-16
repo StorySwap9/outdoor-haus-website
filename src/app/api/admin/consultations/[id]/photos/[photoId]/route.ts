@@ -2,7 +2,7 @@ import { sessionFromRequest } from "@/lib/admin-guard";
 import { readConsultationPhoto } from "@/lib/consultation-store";
 
 export async function GET(request: Request, context: { params: Promise<{ id: string; photoId: string }> }) {
-  if (!sessionFromRequest(request)) {
+  if (!await sessionFromRequest(request)) {
     return new Response(null, { status: 401, headers: { "cache-control": "no-store" } });
   }
 

@@ -27,8 +27,12 @@ describe("admin document referrer policy", () => {
       "/admin/consultations/:id",
     ];
 
-    expect(rules.map((rule) => rule.source)).toEqual(["/admin/:path*", ...formPages]);
+    expect(rules.map((rule) => rule.source)).toEqual(["/admin/:path*", "/api/admin/:path*", ...formPages]);
     expect(referrerPolicy(rules, "/admin/:path*")).toBe("no-referrer");
+    expect(rules.find((rule) => rule.source === "/api/admin/:path*")?.headers).toEqual([
+      { key: "Cache-Control", value: "private, no-store" },
+      { key: "X-Robots-Tag", value: "noindex, nofollow" },
+    ]);
     for (const source of formPages) {
       expect(referrerPolicy(rules, source)).toBe("strict-origin");
       const rule = rules.find((item) => item.source === source);

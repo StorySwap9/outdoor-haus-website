@@ -57,7 +57,8 @@ These already belong on the live project. Do not rename them for consultations.
 - `RESEND_API_KEY`, `ENQUIRY_FROM_EMAIL`, `ENQUIRY_TO_EMAIL`
 - `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN` for rate limiting only
 - `NEXT_PUBLIC_GA_MEASUREMENT_ID`
-- Journal OAuth, `NEXTAUTH_SECRET`, `NEXTAUTH_URL`, `JOURNAL_ADMIN_GITHUB_IDS`, `BLOB_READ_WRITE_TOKEN` for production and Preview Journal photographs, and the Journal Redis variables
+- Journal OAuth, `NEXTAUTH_SECRET`, `NEXTAUTH_URL`, and `JOURNAL_ADMIN_GITHUB_IDS`. That allow-list is also the sign-in for Kitchen Enquiries and General Consultations. Leave any existing `KITCHEN_ADMIN_TOKEN` in place; the application no longer reads it.
+- `BLOB_READ_WRITE_TOKEN` for production and Preview Journal photographs, and the Journal Redis variables
 
 ### New staging variables
 
@@ -66,7 +67,6 @@ Set these on the protected `staging` custom environment only. Generate new rando
 - `KITCHEN_REDIS_REST_URL` and `KITCHEN_REDIS_REST_TOKEN` for a staging enquiry database, or the approved shared staging database
 - `KITCHEN_BLOB_READ_WRITE_TOKEN_STORE_ID` for the private enquiry Blob store. Vercel injects the OIDC token. `KITCHEN_BLOB_READ_WRITE_TOKEN_WEBHOOK_PUBLIC_KEY` is unused.
 - `JOURNAL_BLOB_READ_WRITE_TOKEN_STORE_ID` for the private staging Journal Blob store. Staging Journal media uses that store ID with OIDC and does not fall back to `BLOB_READ_WRITE_TOKEN`. Do not set `BLOB_STORE_ID`.
-- `KITCHEN_ADMIN_TOKEN`, at least 16 characters
 - `KITCHEN_NOTIFICATION_WORKER_SECRET` and `CRON_SECRET`, each at least 32 characters and different from each other
 - `CONSULTATION_STORAGE_ENABLED=true` only while the three store credentials above are valid
 - Staging Resend key and inbox: `RESEND_API_KEY`, `ENQUIRY_FROM_EMAIL`, `ENQUIRY_TO_EMAIL`
@@ -77,7 +77,7 @@ Set these on the protected `staging` custom environment only. Generate new rando
 Add these only when production persistence is approved. Leave the consultation flag unset until that deployment.
 
 - `KITCHEN_REDIS_REST_URL`, `KITCHEN_REDIS_REST_TOKEN`, and `KITCHEN_BLOB_READ_WRITE_TOKEN_STORE_ID` if kitchen storage is not already set. OIDC is injected by Vercel. Do not set `BLOB_STORE_ID`.
-- `KITCHEN_ADMIN_TOKEN`, `KITCHEN_NOTIFICATION_WORKER_SECRET`, `CRON_SECRET`
+- `KITCHEN_NOTIFICATION_WORKER_SECRET`, `CRON_SECRET`
 - `CONSULTATION_STORAGE_ENABLED=true` after the staging check
 
 ### Feature flags

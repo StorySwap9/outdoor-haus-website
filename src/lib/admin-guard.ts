@@ -1,37 +1,36 @@
-import { cookies } from "next/headers";
 import { connection } from "next/server";
-import { ADMIN_COOKIE, adminSessionIsValid, readAdminToken } from "@/lib/admin-session";
+import { NextResponse } from "next/server";
+import { githubAdminConfigured, isJournalAdmin } from "@/lib/journal/auth";
+
+const noStore = { "cache-control": "private, no-store" };
 
 export async function currentAdmin() {
   await connection();
-  const token = readAdminToken();
-  if (!token) return { configured: false as const, authenticated: false as const };
-  const jar = await cookies();
-  const value = jar.get(ADMIN_COOKIE)?.value;
+  if (!githubAdminConfigured()) return { configured: false as const, authenticated: false as const };
   return {
     configured: true as const,
-    authenticated: adminSessionIsValid(value, token),
+    authenticated: await isJournalAdmin(),
   };
 }
 
-export function sessionFromRequest(request: Request) {
-  const token = readAdminToken();
-  if (!token) return false;
-  const header = request.headers.get("cookie") ?? "";
-  const pair = header
-    .split(";")
-    .map((part) => part.trim())
-    .find((part) => part.startsWith(`${ADMIN_COOKIE}=`));
-  if (!pair) return false;
-  try {
-    return adminSessionIsValid(decodeURIComponent(pair.slice(ADMIN_COOKIE.length + 1)), token);
-  } catch {
-    return false;
-  }
+// Access follows the GitHub session only. A legacy oh_admin cookie is ignored.
+export async function sessionFromRequest(request: Request) {
+  void request.headers.get("cookie");
+  return isJournalAdmin();
 }
 
 export function sameOrigin(request: Request) {
   const origin = request.headers.get("origin");
   if (!origin) return false;
   return origin === new URL(request.url).origin;
+}
+
+export function adminJson(body: { ok: false; error: string }, status: number) {
+  return NextResponse.json(body, { status, headers: noStore });
+}
+
+export function adminRedirect(url: URL) {
+  const response = NextResponse.redirect(url, 303);
+  response.headers.set("cache-control", "private, no-store");
+  return response;
 }

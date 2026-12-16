@@ -16,7 +16,7 @@ Storage initializes when the first article or category is saved. The journal use
 
 ## Editor guide
 
-Open `/admin/journal` and sign in with an approved GitHub account.
+Open `/admin/journal` and sign in with an approved GitHub account. The same session opens Kitchen Enquiries and General Consultations. Signing out of any admin section ends that session.
 
 - Create an article or select one to edit. Enter a lowercase hyphenated slug, a short excerpt, a category and an author. Set the optional service link and SEO fields. Use the featured checkbox to show the article in the Journal's featured section after publication.
 - Enter text with blank lines between paragraphs. Prefix section headings with `## `. The renderer supports paragraphs, second-level headings and Markdown links to the four existing service pages and escapes the text. Keep unpublished details and verification notes in **Private editorial notes**.
