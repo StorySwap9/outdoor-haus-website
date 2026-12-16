@@ -7,7 +7,14 @@ export function ConsultationCta({
   heading = "Begin with a conversation.",
   description = "Tell us about the terrace, garden, or outdoor room you are considering.",
   buttonLabel = "Request a Consultation",
-}: { prominent?: boolean; heading?: string; description?: string; buttonLabel?: string }) {
+  href = "/contact",
+}: {
+  prominent?: boolean;
+  heading?: string;
+  description?: string;
+  buttonLabel?: string;
+  href?: string;
+}) {
   const links = getContactLinks();
 
   return (
@@ -25,7 +32,7 @@ export function ConsultationCta({
           </p>
           <div className="mt-10 flex flex-col items-center gap-4">
             <Link
-              href="/contact"
+              href={href}
               className={
                 prominent
                   ? `inline-flex min-h-16 items-center justify-center bg-sand text-lg tracking-wide text-charcoal transition-opacity duration-300 hover:opacity-90 ${buttonLabel === "Request a Consultation" ? "min-w-72 px-12" : "w-full max-w-md px-6 py-4"}`

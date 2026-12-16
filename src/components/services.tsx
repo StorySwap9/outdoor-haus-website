@@ -2,6 +2,7 @@ import Link from "next/link";
 import { PlaceholderImage } from "@/components/placeholder-image";
 import { Reveal } from "@/components/reveal";
 import { services } from "@/content/home";
+import { contactPath } from "@/lib/enquiry-schema";
 import { resolvePublicImage } from "@/lib/public-image";
 
 const featureId = "outdoor-features";
@@ -92,11 +93,9 @@ export function Services() {
                 <p className="mt-5 max-w-md text-base leading-relaxed text-charcoal md:text-lg">
                   {features.description}
                 </p>
-                <p className="mt-5 max-w-md text-base leading-relaxed text-charcoal">
-                  Concept design shown for illustration; not a completed installation.
-                </p>
+                <p className="mt-5 max-w-md text-base leading-relaxed text-charcoal">Design concept.</p>
                 <Link
-                  href="/contact"
+                  href={contactPath("Outdoor Features")}
                   className="mt-8 inline-flex h-12 items-center justify-center border border-charcoal px-6 text-sm tracking-wide text-charcoal transition-colors duration-300 hover:bg-charcoal hover:text-sand focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-charcoal"
                 >
                   Request a Consultation

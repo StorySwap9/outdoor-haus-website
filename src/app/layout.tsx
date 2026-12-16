@@ -1,14 +1,16 @@
 import type { Metadata, Viewport } from "next";
+import { Suspense } from "react";
 import { Analytics } from "@/components/analytics";
-import { WhatsAppButton } from "@/components/whatsapp-button";
+import { FloatingWhatsAppButton } from "@/components/floating-whatsapp-button";
+import { isKitchenCollectionEnabled } from "@/lib/kitchen-flag";
 import { contact, getInstagramUrl, getWhatsAppHref, site } from "@/config/site";
 import { services } from "@/content/home";
 import { cormorant, geistSans } from "./fonts";
 import "./globals.css";
 
-const title = "Pergola & Outdoor Kitchen Design in Dubai | Outdoor Haus";
+const title = "Outdoor Design and Build for Dubai Villas | Outdoor Haus";
 const description =
-  "Outdoor Haus creates thoughtfully designed pergolas, outdoor kitchens and villa gardens in Dubai. Explore our outdoor living services and request a consultation.";
+  "Outdoor Haus designs and builds terraces and gardens for Dubai villas. Arrange a consultation for shade, an outdoor kitchen, paving, or the garden as one outdoor room.";
 
 export const metadata: Metadata = {
   metadataBase: new URL(site.url),
@@ -114,7 +116,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           Skip to content
         </a>
         {children}
-        <WhatsAppButton />
+        <Suspense fallback={null}><FloatingWhatsAppButton collectionEnabled={isKitchenCollectionEnabled()} /></Suspense>
         <Analytics measurementId={process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID} />
         <script
           type="application/ld+json"

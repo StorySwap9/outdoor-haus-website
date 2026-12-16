@@ -5,12 +5,12 @@ import { Process } from "@/components/process";
 import { SelectedWork } from "@/components/selected-work";
 import { Services } from "@/components/services";
 import { SiteFooter } from "@/components/site-footer";
-import { SiteHeader } from "@/components/site-header";
+import { SiteHeaderBar } from "@/components/site-header-bar";
 
 export default function Home() {
   return (
     <>
-      <SiteHeader />
+      <SiteHeaderBar />
       <main id="main" className="flex-1">
         <Hero />
         <Philosophy />

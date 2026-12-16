@@ -8,6 +8,9 @@ import {
   googleTagBootstrap,
   installDataLayerGuard,
   measurementIdFrom,
+  noteAutomaticPageView,
+  sanitizeKitchenParams,
+  trackKitchenEvent,
   onConsentChanged,
   pageViewPayload,
   parseClickIds,
@@ -203,6 +206,99 @@ describe("sending", () => {
     ]);
 
     vi.unstubAllGlobals();
+  });
+
+  it("counts the tag's load page view once and sends one for every later path, including a return", () => {
+    const calls: unknown[][] = [];
+    vi.stubGlobal("window", {
+      localStorage: { getItem: () => "granted" },
+      location: { origin: "https://outdoorhaus.ae", pathname: "/outdoor-kitchens", search: "" },
+      document: { referrer: "", querySelector: () => null },
+      gtag: (...args: unknown[]) => {
+        calls.push(args);
+      },
+    });
+
+    expect(noteAutomaticPageView("/outdoor-kitchens")).toBe(true);
+    expect(trackPageView("/outdoor-kitchens")).toBe(false);
+    expect(trackPageView("/outdoor-kitchens/essential")).toBe(true);
+    expect(trackPageView("/outdoor-kitchens/essential")).toBe(false);
+    expect(trackPageView("/outdoor-kitchens")).toBe(true);
+    expect(calls.map((call) => (call[2] as { page_path?: string }).page_path)).toEqual([
+      "/outdoor-kitchens/essential",
+      "/outdoor-kitchens",
+    ]);
+    expect(JSON.stringify(calls)).not.toContain("@");
+  });
+
+  it("leaves campaign ids on the tag landing view and off the next application view", () => {
+    const calls: unknown[][] = [];
+    vi.stubGlobal("window", {
+      localStorage: { getItem: () => "granted" },
+      location: {
+        origin: "https://outdoorhaus.ae",
+        pathname: "/",
+        search: "?gclid=CjwKCAjwtest&email=ada@example.com",
+      },
+      document: { referrer: "https://ads.example/?email=ada@example.com", querySelector: () => null },
+      gtag: (...args: unknown[]) => {
+        calls.push(args);
+      },
+    });
+
+    rememberClickIds("?gclid=CjwKCAjwtest&email=ada@example.com");
+    expect(noteAutomaticPageView("/")).toBe(true);
+    expect(calls).toEqual([]);
+    window.location.pathname = "/outdoor-kitchens";
+    window.location.search = "";
+    expect(trackPageView("/outdoor-kitchens")).toBe(true);
+    expect(JSON.stringify(calls)).not.toContain("gclid");
+    expect(JSON.stringify(calls)).not.toContain("ada@");
+  });
+
+  it("sends journal fields on a later article visit, not on the direct landing", () => {
+    const calls: unknown[][] = [];
+    const pathname = "/journal/planning-shade";
+    vi.stubGlobal("window", {
+      localStorage: { getItem: () => "granted" },
+      location: { origin: "https://outdoorhaus.ae", pathname: "/", search: "" },
+      document: {
+        referrer: "",
+        querySelector: () => ({ dataset: { journalSlug: "planning-shade", journalCategory: "Technical Guides" } }),
+      },
+      gtag: (...args: unknown[]) => {
+        calls.push(args);
+      },
+    });
+
+    expect(noteAutomaticPageView(pathname)).toBe(true);
+    expect(calls).toEqual([]);
+    window.location.pathname = "/";
+    expect(trackPageView("/")).toBe(true);
+    window.location.pathname = pathname;
+    expect(trackPageView(pathname)).toBe(true);
+    expect(calls).toEqual([
+      [
+        "event",
+        "page_view",
+        {
+          page_path: "/",
+          page_location: "https://outdoorhaus.ae/",
+          transport_type: "beacon",
+        },
+      ],
+      [
+        "event",
+        "page_view",
+        {
+          page_path: pathname,
+          page_location: `https://outdoorhaus.ae${pathname}`,
+          article_slug: "planning-shade",
+          article_category: "Technical Guides",
+          transport_type: "beacon",
+        },
+      ],
+    ]);
   });
 });
 
@@ -540,6 +636,42 @@ describe("Google Ads attribution", () => {
     await new Promise((resolve) => setTimeout(resolve, 0));
     expect(JSON.stringify(calls)).not.toContain("gclid");
     expect(JSON.stringify(calls)).not.toContain("ada@");
+  });
+});
+
+describe("kitchen analytics", () => {
+  it("sends catalog ids and drops contact details", () => {
+    const dataLayer: unknown[] = [];
+    installStubGtag(dataLayer);
+    installDataLayerGuard();
+    window.gtag?.("event", "submit_kitchen_enquiry", {
+      kitchen_model: "essential",
+      email: "amina@example.com",
+      phone: "+971501234567",
+      requirements: "A door on the left",
+      page_path: "/outdoor-kitchens/configure",
+    });
+    window.gtag?.("event", "purchase", { kitchen_model: "essential" });
+    expect(queuedCommands(dataLayer)).toEqual([
+      [
+        "event",
+        "submit_kitchen_enquiry",
+        { kitchen_model: "essential", page_path: "/outdoor-kitchens/configure" },
+      ],
+    ]);
+    expect(sanitizeKitchenParams({ email: "amina@example.com", equipment: "reserve" })).toEqual({
+      equipment: "reserve",
+    });
+  });
+
+  it("does not send a kitchen event before consent", () => {
+    vi.stubGlobal("window", {
+      localStorage: { getItem: () => null },
+      location: { pathname: "/outdoor-kitchens" },
+      gtag: vi.fn(),
+    });
+    expect(trackKitchenEvent("view_kitchen_collection")).toBe(false);
+    expect(window.gtag).not.toHaveBeenCalled();
   });
 });
 

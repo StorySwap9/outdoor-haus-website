@@ -34,18 +34,18 @@ export function Hero() {
             shade, landscape, and the details that make a garden feel complete.
           </p>
           <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+            <Link
+              href="/contact"
+              className="inline-flex h-12 items-center justify-center bg-charcoal px-6 text-sm tracking-wide text-sand transition-opacity duration-300 hover:opacity-90"
+            >
+              Request a Consultation
+            </Link>
             <a
               href="#projects"
-              className="inline-flex h-12 items-center justify-center bg-charcoal px-6 text-sm tracking-wide text-sand transition-opacity duration-300 hover:opacity-90"
+              className="inline-flex h-12 items-center justify-center border border-charcoal px-6 text-sm tracking-wide text-charcoal transition-colors duration-300 hover:bg-charcoal hover:text-sand"
             >
               Explore Design Concepts
             </a>
-            <Link
-              href="/contact"
-              className="inline-flex h-12 items-center justify-center border border-charcoal px-6 text-sm tracking-wide text-charcoal transition-colors duration-300 hover:bg-charcoal hover:text-sand"
-            >
-              Start Your Project
-            </Link>
           </div>
         </div>
       </div>

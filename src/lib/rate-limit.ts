@@ -3,12 +3,16 @@
  * Vercel serverless instances. An in-memory limiter is intentionally not used:
  * each serverless instance has its own memory, so it would not enforce a shared limit.
  *
- * Required in production:
- * - UPSTASH_REDIS_REST_URL
- * - UPSTASH_REDIS_REST_TOKEN
+ * Production and local development use UPSTASH_REDIS_REST_URL and
+ * UPSTASH_REDIS_REST_TOKEN. Ordinary Preview uses JOURNAL_PREVIEW_REDIS_URL and
+ * JOURNAL_PREVIEW_REDIS_TOKEN. Journal storage uses that same selection.
+ *
+ * The custom staging environment uses only RATELIMIT_KV_REST_API_URL and
+ * RATELIMIT_KV_REST_API_TOKEN. A missing or non-HTTPS pair fails closed and does
+ * not read the Journal or production credentials.
  *
  * Outside production, a missing Upstash configuration skips limiting and logs a warning.
- * In production, a missing or failing limiter rejects the request.
+ * In production, and on staging, a missing or failing limiter rejects the request.
  */
 
 const WINDOW_SECONDS = 600;
@@ -26,16 +30,26 @@ type UpstashConfig = {
   token: string;
 };
 
+function httpsRestConfig(urlValue: string | undefined, tokenValue: string | undefined): UpstashConfig | null {
+  const url = urlValue?.trim() ?? "";
+  const token = tokenValue?.trim() ?? "";
+  if (!url || !token || !url.startsWith("https://")) return null;
+  return { url: url.replace(/\/$/, ""), token };
+}
+
 export function readUpstashConfig(env: NodeJS.ProcessEnv = process.env): UpstashConfig | null {
   const preview = env.VERCEL_ENV === "preview";
-  const url = (preview ? env.JOURNAL_PREVIEW_REDIS_URL : env.UPSTASH_REDIS_REST_URL)?.trim() ?? "";
-  const token = (preview ? env.JOURNAL_PREVIEW_REDIS_TOKEN : env.UPSTASH_REDIS_REST_TOKEN)?.trim() ?? "";
+  return httpsRestConfig(
+    preview ? env.JOURNAL_PREVIEW_REDIS_URL : env.UPSTASH_REDIS_REST_URL,
+    preview ? env.JOURNAL_PREVIEW_REDIS_TOKEN : env.UPSTASH_REDIS_REST_TOKEN,
+  );
+}
 
-  if (!url || !token || !url.startsWith("https://")) {
-    return null;
+export function readRateLimitConfig(env: NodeJS.ProcessEnv = process.env): UpstashConfig | null {
+  if (env.VERCEL_TARGET_ENV === "staging") {
+    return httpsRestConfig(env.RATELIMIT_KV_REST_API_URL, env.RATELIMIT_KV_REST_API_TOKEN);
   }
-
-  return { url: url.replace(/\/$/, ""), token };
+  return readUpstashConfig(env);
 }
 
 function clientAddress(request: Request) {
@@ -49,11 +63,12 @@ export async function limitEnquiry(
   request: Request,
   fetchImpl: typeof fetch = fetch,
   env: NodeJS.ProcessEnv = process.env,
+  scope: "enquiry" | "kitchen-admin" | "consultation" = "enquiry",
 ): Promise<RateLimitResult> {
-  const config = readUpstashConfig(env);
+  const config = readRateLimitConfig(env);
 
   if (!config) {
-    if (env.NODE_ENV === "production") {
+    if (env.NODE_ENV === "production" || env.VERCEL_TARGET_ENV === "staging") {
       console.error("[enquiry] rate_limit_not_configured");
       return { ok: false, reason: "unconfigured" };
     }
@@ -68,7 +83,7 @@ export async function limitEnquiry(
   }
 
   const bucket = Math.floor(Date.now() / (WINDOW_SECONDS * 1000));
-  const key = `enquiry:${clientAddress(request)}:${bucket}`;
+  const key = `${scope}:${clientAddress(request)}:${bucket}`;
 
   try {
     const response = await fetchImpl(`${config.url}/pipeline`, {

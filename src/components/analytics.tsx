@@ -19,6 +19,7 @@ import {
   urlWithoutTrackingParams,
   shouldReloadAfterDecline,
   trackClick,
+  noteAutomaticPageView,
   trackPageView,
   type AnalyticsConsent,
 } from "@/lib/analytics";
@@ -102,6 +103,7 @@ export function Analytics({ measurementId }: { measurementId?: string }) {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [configReady, setConfigReady] = useState(false);
   const [libraryReady, setLibraryReady] = useState(false);
+  const initialPageViewNoted = useRef(false);
 
   useEffect(() => {
     let stored: AnalyticsConsent | null = null;
@@ -200,7 +202,12 @@ export function Analytics({ measurementId }: { measurementId?: string }) {
 
   useEffect(() => {
     if (consent !== "granted" || !configReady || !libraryReady) return;
-    trackPageView(pathname);
+    if (!initialPageViewNoted.current) {
+      initialPageViewNoted.current = true;
+      noteAutomaticPageView(pathname);
+    } else {
+      trackPageView(pathname);
+    }
     flushAnalyticsQueue();
     const nextUrl = urlWithoutTrackingParams(window.location.href);
     if (nextUrl) window.history.replaceState(window.history.state, "", nextUrl);

@@ -1,11 +1,13 @@
 "use client";
 
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { navigation, site } from "@/config/site";
+import { site } from "@/config/site";
+import { siteNavigation, type SiteNavItem } from "@/lib/navigation";
 
-function isCurrent(pathname: string, item: (typeof navigation)[number], active: string) {
+function isCurrent(pathname: string, item: SiteNavItem, active: string) {
+  if (item.href === "/outdoor-kitchens") return pathname === item.href || pathname.startsWith("/outdoor-kitchens/");
   if (item.href === "/journal") return pathname === item.href || pathname.startsWith("/journal/");
   if (item.href.startsWith("/services/") || item.href === "/contact") return pathname === item.href;
   if (pathname === "/") return active === item.id;
@@ -13,13 +15,16 @@ function isCurrent(pathname: string, item: (typeof navigation)[number], active: 
 }
 
 function visibleItems(root: HTMLElement) {
-  return [...root.querySelectorAll<HTMLElement>("a, button")].filter(
+  return [...root.querySelectorAll<HTMLElement>("a, button, summary")].filter(
     (item) => item.getClientRects().length > 0,
   );
 }
 
-export function SiteHeader() {
+export function SiteHeader({ showKitchenCollection = false, mobileAction }: { showKitchenCollection?: boolean; mobileAction?: ReactNode }) {
   const pathname = usePathname();
+  const items = useMemo(() => siteNavigation(false), []);
+  const desktopNav = showKitchenCollection ? "hidden lg:block" : "hidden md:block";
+  const mobileNav = showKitchenCollection ? "lg:hidden" : "md:hidden";
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState<string>("top");
   const headerRef = useRef<HTMLElement>(null);
@@ -31,7 +36,7 @@ export function SiteHeader() {
       return;
     }
 
-    const elements = navigation
+    const elements = items
       .filter((item) => item.href.startsWith("/#"))
       .map((item) => document.getElementById(item.id))
       .filter((item): item is HTMLElement => item !== null);
@@ -51,10 +56,10 @@ export function SiteHeader() {
 
     elements.forEach((element) => observer.observe(element));
     return () => observer.disconnect();
-  }, [pathname]);
+  }, [pathname, items]);
 
   useEffect(() => {
-    const media = window.matchMedia("(min-width: 768px)");
+    const media = window.matchMedia(showKitchenCollection ? "(min-width: 1024px)" : "(min-width: 768px)");
     const onChange = () => {
       if (media.matches) {
         setOpen(false);
@@ -63,7 +68,7 @@ export function SiteHeader() {
 
     media.addEventListener("change", onChange);
     return () => media.removeEventListener("change", onChange);
-  }, []);
+  }, [showKitchenCollection]);
 
   useEffect(() => {
     document.body.classList.toggle("overflow-hidden", open);
@@ -123,11 +128,13 @@ export function SiteHeader() {
           {site.name}
         </Link>
 
-        <nav aria-label="Primary" className="hidden md:block">
-          <ul className="flex items-center gap-5 xl:gap-8">
-            {navigation.map((item) => (
+        <nav aria-label="Primary" className={desktopNav}>
+          <ul className={`flex items-center ${showKitchenCollection ? "gap-3 xl:gap-5" : "gap-5 xl:gap-8"}`}>
+            {items.map((item) => (
               <li key={item.id}>
-                <NavLink
+                {showKitchenCollection && item.id === "nav-kitchens" ? (
+                  <KitchenNavigation pathname={pathname} />
+                ) : <NavLink
                   item={item}
                   pathname={pathname}
                   active={active}
@@ -137,46 +144,51 @@ export function SiteHeader() {
                       ? "underline decoration-sage decoration-2"
                       : ""
                   }`}
-                />
+                />}
               </li>
             ))}
           </ul>
         </nav>
 
-        <button
-          ref={menuButtonRef}
-          type="button"
-          className="inline-flex h-11 w-11 items-center justify-center md:hidden"
-          aria-expanded={open}
-          aria-controls={menuId}
-          onClick={() => setOpen((value) => !value)}
-        >
-          <span className="sr-only">{open ? "Close menu" : "Open menu"}</span>
-          <span className="relative block h-3 w-6" aria-hidden="true">
-            <span
-              className={`absolute left-0 h-px w-6 bg-charcoal transition-transform duration-300 motion-reduce:transition-none ${
-                open ? "top-1.5 rotate-45" : "top-0"
-              }`}
-            />
-            <span
-              className={`absolute left-0 h-px w-6 bg-charcoal transition-transform duration-300 motion-reduce:transition-none ${
-                open ? "top-1.5 -rotate-45" : "top-3"
-              }`}
-            />
-          </span>
-        </button>
+        <div className={`flex items-center gap-2 ${mobileNav}`}>
+          {mobileAction}
+          <button
+            ref={menuButtonRef}
+            type="button"
+            className="inline-flex h-11 w-11 items-center justify-center"
+            aria-expanded={open}
+            aria-controls={menuId}
+            onClick={() => setOpen((value) => !value)}
+          >
+            <span className="sr-only">{open ? "Close menu" : "Open menu"}</span>
+            <span className="relative block h-3 w-6" aria-hidden="true">
+              <span
+                className={`absolute left-0 h-px w-6 bg-charcoal transition-transform duration-300 motion-reduce:transition-none ${
+                  open ? "top-1.5 rotate-45" : "top-0"
+                }`}
+              />
+              <span
+                className={`absolute left-0 h-px w-6 bg-charcoal transition-transform duration-300 motion-reduce:transition-none ${
+                  open ? "top-1.5 -rotate-45" : "top-3"
+                }`}
+              />
+            </span>
+          </button>
+        </div>
       </div>
 
       <nav
         id={menuId}
         aria-label="Mobile"
         hidden={!open}
-        className="border-t border-charcoal/10 md:hidden"
+        className={`border-t border-charcoal/10 ${mobileNav}`}
       >
         <ul className="mx-auto flex max-w-7xl flex-col px-6 py-4">
-          {navigation.map((item) => (
+          {items.map((item) => (
             <li key={item.id}>
-              <NavLink
+              {showKitchenCollection && item.id === "nav-kitchens" ? (
+                <KitchenNavigation pathname={pathname} mobile onNavigate={() => setOpen(false)} />
+              ) : <NavLink
                 item={item}
                 pathname={pathname}
                 active={active}
@@ -185,13 +197,49 @@ export function SiteHeader() {
                   setActive(item.id);
                   setOpen(false);
                 }}
-              />
+              />}
             </li>
           ))}
         </ul>
       </nav>
     </header>
   );
+}
+
+function KitchenNavigation({ pathname, mobile = false, onNavigate }: {
+  pathname: string; mobile?: boolean; onNavigate?: () => void;
+}) {
+  const disclosure = useRef<HTMLDetailsElement>(null);
+  const summary = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const closeOutside = (event: PointerEvent) => {
+      if (event.target instanceof Node && !disclosure.current?.contains(event.target)) disclosure.current?.removeAttribute("open");
+    };
+    document.addEventListener("pointerdown", closeOutside);
+    return () => document.removeEventListener("pointerdown", closeOutside);
+  }, []);
+  const links = [
+    ["/services/outdoor-kitchens", "Custom Outdoor Kitchens"],
+    ["/outdoor-kitchens", "Signature Collection"],
+  ] as const;
+  const current = links.some(([href]) => pathname === href || pathname.startsWith(href + "/"));
+  return <details ref={disclosure} className="relative" onKeyDown={(event) => {
+    if (event.key === "Escape" && disclosure.current?.open) {
+      event.stopPropagation();
+      disclosure.current.open = false;
+      summary.current?.focus();
+    }
+  }}>
+    <summary ref={summary} className={`flex cursor-pointer list-none items-center gap-2 [&::-webkit-details-marker]:hidden ${mobile ? "min-h-12 text-lg" : "text-sm tracking-wide"} ${current ? "underline decoration-sage underline-offset-[0.45rem]" : ""}`}>
+      Kitchens <span aria-hidden="true" className="text-xs">⌄</span>
+    </summary>
+    <ul className={mobile ? "ml-4 border-l border-charcoal/20 pl-4" : "absolute left-0 top-full mt-4 min-w-56 border border-charcoal/20 bg-sand p-2 shadow-sm"}>
+      {links.map(([href, label]) => <li key={href}><Link href={href}
+        aria-current={pathname === href ? "page" : undefined}
+        className="flex min-h-11 items-center px-2 text-sm hover:underline"
+        onClick={() => { disclosure.current?.removeAttribute("open"); onNavigate?.(); }}>{label}</Link></li>)}
+    </ul>
+  </details>;
 }
 
 function NavLink({
@@ -201,7 +249,7 @@ function NavLink({
   className,
   onClick,
 }: {
-  item: (typeof navigation)[number];
+  item: SiteNavItem;
   pathname: string;
   active: string;
   className: string;

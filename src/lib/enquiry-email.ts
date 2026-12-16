@@ -1,10 +1,11 @@
 import { Resend } from "resend";
+import type { EnquiryAttachment } from "@/lib/enquiry-photos";
 import type { Enquiry } from "@/lib/enquiry-schema";
 import type { EnquiryMailConfig } from "@/lib/enquiry-mail-config";
 
 const rows = [
   ["Name", "name"],
-  ["Phone", "phone"],
+  ["WhatsApp number", "phone"],
   ["Email", "email"],
   ["Dubai project location", "location"],
   ["Service", "service"],
@@ -30,10 +31,14 @@ function display(value: string) {
   return value.trim().length > 0 ? value : "Not specified";
 }
 
-export function renderEnquiryEmail(enquiry: Enquiry) {
-  const htmlRows = rows
-    .map(([label, key]) => {
-      const safe = escapeHtml(display(enquiry[key])).replaceAll("\n", "<br />");
+export function renderEnquiryEmail(enquiry: Enquiry, photoCount = 0) {
+  const entries: [string, string][] = rows.map(([label, key]) => [label, display(enquiry[key])]);
+  if (photoCount > 0) {
+    entries.push(["Site photographs", `${photoCount} attached`]);
+  }
+  const htmlRows = entries
+    .map(([label, value]) => {
+      const safe = escapeHtml(value).replaceAll("\n", "<br />");
       return `<tr><th align="left" style="padding:12px 16px 12px 0;font-family:Georgia,serif;font-size:16px;font-weight:500;color:#3A3A3A;vertical-align:top;white-space:nowrap;">${escapeHtml(label)}</th><td style="padding:12px 0;font-family:Arial,sans-serif;font-size:15px;line-height:1.5;color:#3A3A3A;">${safe}</td></tr>`;
     })
     .join("");
@@ -43,7 +48,7 @@ export function renderEnquiryEmail(enquiry: Enquiry) {
   const text = [
     "Outdoor Haus consultation enquiry",
     "",
-    ...rows.map(([label, key]) => `${label}: ${display(enquiry[key])}`),
+    ...entries.map(([label, value]) => `${label}: ${value}`),
   ].join("\n");
 
   return {
@@ -63,11 +68,12 @@ export type EnquiryMailClient = {
     send: (payload: {
       from: string;
       to: string;
-      replyTo: string;
+      replyTo?: string;
       subject: string;
       html: string;
       text: string;
-    }) => Promise<SendResult>;
+      attachments?: { filename: string; content: Buffer; contentType: string }[];
+    }, options?: { idempotencyKey: string; signal: AbortSignal }) => Promise<SendResult>;
   };
 };
 
@@ -80,17 +86,28 @@ export async function sendEnquiryEmail(
   enquiry: Enquiry,
   config: EnquiryMailConfig,
   client?: EnquiryMailClient,
+  attachments?: readonly EnquiryAttachment[],
+  notificationId?: string,
 ) {
   const resend = client ?? new Resend(config.apiKey);
-  const message = renderEnquiryEmail(enquiry);
+  const message = renderEnquiryEmail(enquiry, attachments?.length ?? 0);
   const { data, error } = await resend.emails.send({
     from: config.from,
     to: config.to,
-    replyTo: enquiry.email,
+    ...(enquiry.email ? { replyTo: enquiry.email } : {}),
     subject: message.subject,
     html: message.html,
     text: message.text,
-  });
+    ...(attachments && attachments.length > 0
+      ? {
+          attachments: attachments.map((file) => ({
+            filename: file.filename,
+            content: file.content,
+            contentType: file.contentType,
+          })),
+        }
+      : {}),
+  }, notificationId ? { idempotencyKey: `consultation/${notificationId}`, signal: AbortSignal.timeout(10_000) } : undefined);
 
   if (error || !data?.id) {
     console.error("[enquiry] delivery_failed", {

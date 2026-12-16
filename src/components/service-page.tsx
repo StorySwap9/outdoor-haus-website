@@ -1,15 +1,18 @@
 import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
+import { Breadcrumbs } from "@/components/breadcrumbs";
 import { ConsultationCta } from "@/components/consultation-cta";
 import { JournalCard } from "@/components/journal";
 import { PlaceholderImage } from "@/components/placeholder-image";
 import { Reveal } from "@/components/reveal";
 import { SiteFooter } from "@/components/site-footer";
-import { SiteHeader } from "@/components/site-header";
+import { SiteHeaderBar } from "@/components/site-header-bar";
+import { isKitchenCollectionEnabled } from "@/lib/kitchen-flag";
 import { site } from "@/config/site";
 import { processSteps } from "@/content/home";
 import { servicePages, type ServicePageContent, type TextPart } from "@/content/services";
+import { contactPath, serviceForPath } from "@/lib/enquiry-schema";
 import { publicJournal } from "@/lib/journal/store";
 import { resolvePublicImage } from "@/lib/public-image";
 
@@ -18,27 +21,43 @@ export function ServicePage({ page }: { page: ServicePageContent }) {
   const supporting = resolvePublicImage(page.supportingImage, page.supportingFallback);
   const related = servicePages.filter((item) => item.path !== page.path);
 
+  const enquiryHref = contactPath(serviceForPath(page.path));
   const structuredData = {
     "@context": "https://schema.org",
-    "@type": "Service",
-    name: page.seoTitle,
-    serviceType: page.eyebrow,
-    description: page.description,
-    url: `${site.url}${page.path}`,
-    areaServed: {
-      "@type": "City",
-      name: "Dubai",
-    },
-    provider: {
-      "@type": "ProfessionalService",
-      name: site.name,
-      url: site.url,
-    },
+    "@graph": [
+      {
+        "@type": "Service",
+        name: page.seoTitle,
+        serviceType: page.eyebrow,
+        description: page.description,
+        url: `${site.url}${page.path}`,
+        areaServed: {
+          "@type": "City",
+          name: "Dubai",
+        },
+        provider: {
+          "@type": "ProfessionalService",
+          name: site.name,
+          url: site.url,
+        },
+      },
+      {
+        "@type": "FAQPage",
+        mainEntity: page.faqs.map((faq) => ({
+          "@type": "Question",
+          name: faq.question,
+          acceptedAnswer: {
+            "@type": "Answer",
+            text: faq.answer,
+          },
+        })),
+      },
+    ],
   };
 
   return (
     <>
-      <SiteHeader />
+      <SiteHeaderBar />
       <main id="main" className="flex-1">
         <section aria-labelledby="service-heading" className="bg-sand">
           <div className="relative aspect-video w-full md:aspect-auto md:h-[52vh] md:max-h-[640px]">
@@ -54,7 +73,8 @@ export function ServicePage({ page }: { page: ServicePageContent }) {
           </div>
           <div className="relative z-10 -mt-10 border-t border-charcoal/10 bg-sand px-6 pt-8 pb-16 md:-mt-16 md:px-10 md:pt-12 md:pb-24">
             <div className="mx-auto w-full max-w-7xl">
-              <p className="flex items-center gap-3 text-xs tracking-[0.28em] text-charcoal uppercase">
+              <Breadcrumbs items={[{ name: "Home", path: "/" }, { name: page.eyebrow, path: page.path }]} />
+              <p className="mt-6 flex items-center gap-3 text-xs tracking-[0.28em] text-charcoal uppercase">
                 <span className="h-px w-8 bg-sage" aria-hidden="true" />
                 {page.eyebrow}
               </p>
@@ -67,6 +87,12 @@ export function ServicePage({ page }: { page: ServicePageContent }) {
               <p className="mt-6 max-w-2xl text-base leading-relaxed text-charcoal md:text-lg">{page.lead}</p>
               <p className="mt-5 max-w-2xl text-base leading-relaxed text-charcoal md:text-lg">{page.body}</p>
               <p className="mt-6 max-w-2xl text-base leading-relaxed text-charcoal">{page.imageNote}</p>
+              <Link
+                href={enquiryHref}
+                className="mt-8 inline-flex h-12 items-center justify-center bg-charcoal px-6 text-sm tracking-wide text-sand transition-opacity duration-300 hover:opacity-90"
+              >
+                Request a Consultation
+              </Link>
             </div>
           </div>
         </section>
@@ -133,9 +159,6 @@ export function ServicePage({ page }: { page: ServicePageContent }) {
               >
                 {page.studyHeading}
               </h2>
-              {page.showSupportingImage ? (
-                <p className="mt-5 max-w-md text-base leading-relaxed text-charcoal">{page.imageNote}</p>
-              ) : null}
               <p className="mt-5 text-base leading-relaxed text-charcoal">
                 <Link href="/#services" className="underline-offset-4 hover:underline">
                   Return to all services
@@ -188,6 +211,30 @@ export function ServicePage({ page }: { page: ServicePageContent }) {
             </ul>
           </div>
         </section>
+
+        {page.path === "/services/outdoor-kitchens" && isKitchenCollectionEnabled() ? (
+          <section aria-labelledby="collection-link-heading" className="border-t border-charcoal/10">
+            <div className="mx-auto max-w-7xl px-6 py-16 md:px-10 md:py-24">
+              <h2
+                id="collection-link-heading"
+                className="max-w-3xl font-serif text-4xl font-medium tracking-tight text-charcoal md:text-5xl"
+              >
+                The kitchen collection.
+              </h2>
+              <p className="mt-5 max-w-2xl text-base leading-relaxed text-charcoal md:text-lg">
+                Three aluminum outdoor kitchens are drawn for Dubai villas, from a linear barbecue kitchen to an
+                L-shaped kitchen for cooking and entertaining. Dimensions are nominal, and a quotation follows the
+                configuration.
+              </p>
+              <Link
+                href="/outdoor-kitchens"
+                className="mt-8 inline-flex text-base text-charcoal underline decoration-charcoal/40 underline-offset-4"
+              >
+                View the Kitchen Collection
+              </Link>
+            </div>
+          </section>
+        ) : null}
 
         <section aria-labelledby="service-process-heading" className="border-t border-charcoal/10">
           <div className="mx-auto max-w-7xl px-6 py-16 md:px-10 md:py-24">
@@ -243,7 +290,7 @@ export function ServicePage({ page }: { page: ServicePageContent }) {
         <Suspense fallback={null}>
           <ServiceJournalLinks path={page.path} />
         </Suspense>
-        <ConsultationCta prominent {...page.consultationCta} />
+        <ConsultationCta prominent href={enquiryHref} {...page.consultationCta} />
       </main>
       <SiteFooter />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }} />

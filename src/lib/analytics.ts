@@ -2,7 +2,56 @@ export const ANALYTICS_CONSENT_KEY = "outdoor-haus-analytics";
 export const COOKIE_SETTINGS_EVENT = "outdoor-haus-cookie-settings";
 
 const measurementIdPattern = /^G-[A-Z0-9]+$/;
-const allowedEvents = new Set(["page_view", "whatsapp_click", "consultation_click", "generate_lead"]);
+const allowedEvents = new Set([
+  "page_view",
+  "whatsapp_click",
+  "consultation_click",
+  "generate_lead",
+  "view_kitchen_collection",
+  "view_kitchen_model",
+  "start_kitchen_configuration",
+  "select_kitchen_finish",
+  "select_kitchen_equipment",
+  "complete_kitchen_configuration",
+  "submit_kitchen_enquiry",
+]);
+
+const kitchenEvents = new Set([
+  "view_kitchen_collection",
+  "view_kitchen_model",
+  "start_kitchen_configuration",
+  "select_kitchen_finish",
+  "select_kitchen_equipment",
+  "complete_kitchen_configuration",
+  "submit_kitchen_enquiry",
+]);
+
+const kitchenParamPatterns: Record<string, RegExp> = {
+  kitchen_model: /^(essential|signature|entertainer)$/,
+  cabinet_finish: /^(signature-olive|desert-sand|charcoal)$/,
+  countertop_finish: /^(limestone|travertine|dark-stone)$/,
+  equipment: /^(standard|professional|reserve)$/,
+  orientation: /^(standard|mirrored)$/,
+  finish_group: /^(cabinet|countertop)$/,
+};
+
+export type KitchenAnalyticsEvent =
+  | "view_kitchen_collection"
+  | "view_kitchen_model"
+  | "start_kitchen_configuration"
+  | "select_kitchen_finish"
+  | "select_kitchen_equipment"
+  | "complete_kitchen_configuration"
+  | "submit_kitchen_enquiry";
+
+export function sanitizeKitchenParams(params: Record<string, unknown>) {
+  const safe: Record<string, string> = {};
+  for (const [key, pattern] of Object.entries(kitchenParamPatterns)) {
+    const value = params[key];
+    if (typeof value === "string" && pattern.test(value)) safe[key] = value;
+  }
+  return safe;
+}
 const consentKeys = [
   "analytics_storage",
   "ad_storage",
@@ -341,6 +390,12 @@ export function allowAnalyticsCommand(command: unknown[]) {
       if (safe.page_location.includes("?")) attributionAttached = true;
       return ["event", "page_view", safe];
     }
+    if (kitchenEvents.has(first)) {
+      const kitchen = sanitizeKitchenParams(params);
+      if (safe.page_path?.startsWith("/outdoor-kitchens")) kitchen.page_path = safe.page_path;
+      if (params.transport_type === "beacon") kitchen.transport_type = "beacon";
+      return Object.keys(kitchen).length > 0 ? ["event", first, kitchen] : ["event", first];
+    }
     return Object.keys(safe).length > 0 ? ["event", first, safe] : ["event", first];
   }
 
@@ -447,6 +502,17 @@ function send(name: Exclude<AnalyticsEventName, "page_view">, journal?: JournalA
   return true;
 }
 
+// The Google tag sends one page view when it loads. Remember that path so a
+// later visit can be tracked, without sending a second hit for the load.
+export function noteAutomaticPageView(pathname: string) {
+  if (typeof window === "undefined" || pathname.startsWith("/admin/")) return false;
+  const payload = pageViewPayload(window.location.origin, pathname, window.document.referrer);
+  if (!payload) return false;
+  lastPagePath = payload.page_path;
+  if (parseClickIds(window.location.search ?? "")) attributionAttached = true;
+  return true;
+}
+
 export function trackPageView(pathname: string) {
   if (!consentGranted() || typeof window.gtag !== "function" || window.location.pathname.startsWith("/admin/")) return false;
   installDataLayerGuard();
@@ -482,6 +548,16 @@ function sendLead(journal?: JournalAnalytics) {
     leadLocked = false;
   });
   return sent;
+}
+
+export function trackKitchenEvent(name: KitchenAnalyticsEvent, params: Record<string, string> = {}) {
+  if (!consentGranted() || typeof window.gtag !== "function") return false;
+  installDataLayerGuard();
+  const safe = sanitizeKitchenParams(params);
+  const path = sanitizePath(window.location.pathname);
+  if (path?.startsWith("/outdoor-kitchens")) safe.page_path = path;
+  window.gtag("event", name, { ...safe, transport_type: "beacon" });
+  return true;
 }
 
 export function flushAnalyticsQueue() {
