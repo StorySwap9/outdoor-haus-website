@@ -502,6 +502,17 @@ function send(name: Exclude<AnalyticsEventName, "page_view">, journal?: JournalA
   return true;
 }
 
+// The Google tag sends one page view when it loads. Remember that path so a
+// later visit can be tracked, without sending a second hit for the load.
+export function noteAutomaticPageView(pathname: string) {
+  if (typeof window === "undefined" || pathname.startsWith("/admin/")) return false;
+  const payload = pageViewPayload(window.location.origin, pathname, window.document.referrer);
+  if (!payload) return false;
+  lastPagePath = payload.page_path;
+  if (parseClickIds(window.location.search ?? "")) attributionAttached = true;
+  return true;
+}
+
 export function trackPageView(pathname: string) {
   if (!consentGranted() || typeof window.gtag !== "function" || window.location.pathname.startsWith("/admin/")) return false;
   installDataLayerGuard();
