@@ -23,7 +23,7 @@ export const services = [
     id: "outdoor-kitchens",
     title: "Outdoor Kitchens & BBQ",
     description:
-      "Counters, fire, and storage planned as one outdoor room, composed with the terrace rather than set down on it.",
+      "Custom outdoor kitchens and built-in BBQ areas with practical layouts, quality finishes and appliances suited to your lifestyle.",
     image: "/images/services/outdoor-kitchens.jpg",
     fallback: "/placeholders/service-kitchens.png",
     alt: "Design concept of a stone outdoor kitchen island with four woven stools, a built-in grill, and a slatted timber wall beside a pool.",
@@ -36,7 +36,7 @@ export const services = [
     id: "pergolas",
     title: "Pergolas & Shading",
     description:
-      "Shade structures that temper the sun and give the garden a clear edge, proportioned to the house beside them.",
+      "Fixed and motorized louvered pergolas, solid roofs and integrated LED lighting, designed to complement your villa.",
     image: "/images/services/pergolas.jpg",
     fallback: "/placeholders/service-pergolas.png",
     alt: "Design concept of a black steel pergola with a timber ceiling over a dining table and lounge, with a lawn in the foreground.",
@@ -48,7 +48,7 @@ export const services = [
     id: "landscaping",
     title: "Landscaping & Hardscaping",
     description:
-      "Planting, stone, and changes of level arranged so paths, terraces, and green have a calm order.",
+      "Complete villa garden renovations, including paving, decking, planting, irrigation and garden lighting.",
     image: "/images/services/landscaping.jpg",
     fallback: "/placeholders/service-landscape.png",
     alt: "Design concept of a garden with a lawn, stone paths, raised planters, olive trees, and a fire seat at the far end.",
@@ -61,7 +61,7 @@ export const services = [
     id: "outdoor-tiling",
     title: "Outdoor Tiling",
     description:
-      "Porcelain and other outdoor surfaces detailed for gardens, patios, and terraces, with falls, joints, and edges drawn into the plan.",
+      "Outdoor porcelain tiles and paving for patios, terraces and pool surrounds, with quality materials and professional installation.",
     image: "/images/projects/garden-courtyard.jpg",
     fallback: "/placeholders/study-02.png",
     alt: "Design concept of a garden courtyard paved with large square tiles, pebble joints, planted beds, and two fountains.",
@@ -74,7 +74,7 @@ export const services = [
     id: "outdoor-features",
     title: "Outdoor Features",
     description:
-      "Fire, water, seating, and light treated as part of the architecture of the garden.",
+      "Create a welcoming garden with custom seating, fire features, water features and outdoor lighting.",
     image: "/images/services/outdoor-features.jpg",
     fallback: "/placeholders/service-features.png",
     alt: "Design concept of a stone fire pit in front of a sofa, with a water wall, an olive tree, and warm uplighting.",
@@ -127,26 +127,26 @@ export const processSteps = [
   {
     number: "01",
     title: "Consultation",
-    body: "A site visit and a conversation about how you want to live outside, including light, levels, and the existing architecture.",
+    body: "We discuss your ideas, assess your outdoor space and understand your requirements and budget.",
   },
   {
     number: "02",
     title: "Design",
-    body: "A proposal for layout, materials, and the character of the space, drawn so the next decisions are clear.",
+    body: "We develop a design proposal with a layout, suitable materials and finishes tailored to your home.",
   },
   {
     number: "03",
     title: "Quotation",
-    body: "A written scope and cost for the agreed design, shared before construction begins.",
+    body: "We provide a clear quotation outlining the agreed scope and costs before work begins.",
   },
   {
     number: "04",
     title: "Construction",
-    body: "The build proceeds with the design kept in view, so details are resolved rather than improvised.",
+    body: "We coordinate suppliers, trades and installation, with attention to quality and the agreed design.",
   },
   {
     number: "05",
     title: "Handover",
-    body: "A walk through the space with you, covering how it is made and how to live with it.",
+    body: "We review the finished work with you and explain how to care for your new outdoor space.",
   },
 ] as const;
