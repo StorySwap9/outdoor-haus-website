@@ -29,11 +29,11 @@ export function Services() {
             id="services-heading"
             className="mt-5 max-w-3xl font-serif text-4xl leading-tight font-medium tracking-tight text-charcoal md:text-5xl"
           >
-            The outdoor room, considered in parts.
+            Our Outdoor Design & Build Services
           </h2>
           <p className="mt-5 max-w-2xl text-base leading-relaxed text-charcoal md:text-lg">
-            Kitchens, shade, paving, planting, and garden features are considered together. Images
-            illustrate design concepts rather than completed installations.
+            Explore our services, from a single pergola or outdoor kitchen to a complete garden renovation.
+            Images show design concepts, not completed installations.
           </p>
         </Reveal>
 
