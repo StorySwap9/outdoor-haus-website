@@ -27,11 +27,11 @@ export function Hero() {
             id="hero-heading"
             className="mt-4 max-w-4xl font-serif text-[2.6rem] leading-[1.05] font-medium tracking-tight text-balance text-charcoal sm:text-6xl lg:text-7xl"
           >
-            Outdoor Living, Beautifully Considered.
+            Outdoor Living, Designed Around You.
           </h1>
           <p className="mt-5 max-w-2xl text-base leading-relaxed text-charcoal md:text-lg">
-            Outdoor Haus is a boutique design-and-build studio in Dubai. We shape outdoor kitchens,
-            shade, landscape, and the details that make a garden feel complete.
+            We design and build beautiful outdoor spaces for Dubai villas, from custom pergolas and
+            outdoor kitchens to landscaping and tiling. Tailored to your home, lifestyle and budget.
           </p>
           <div className="mt-8 flex flex-col gap-3 sm:flex-row">
             <a
