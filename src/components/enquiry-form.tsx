@@ -23,10 +23,10 @@ const inputClass =
 
 function messageFor(payload: { error?: string; detail?: string }) {
   if (payload.error === "not_configured" && payload.detail === "rate_limit") {
-    return "This form cannot send your enquiry yet. Rate limiting has not been configured.";
+    return "Our enquiry form is temporarily unavailable. Please contact us on WhatsApp.";
   }
   if (payload.error === "not_configured") {
-    return "This form cannot send your enquiry yet. Email delivery has not been configured.";
+    return "Our enquiry form is temporarily unavailable. Please contact us on WhatsApp.";
   }
   if (payload.error === "rate_limited") {
     return "Too many enquiries were sent from this network. Please wait and try again.";
@@ -137,7 +137,7 @@ export function EnquiryForm() {
           role="status"
           className="mb-8 border border-charcoal/20 px-4 py-4 text-base leading-relaxed text-charcoal"
         >
-          Thank you. Your enquiry has been sent, and Outdoor Haus will reply by email.
+          Thank you for contacting Outdoor Haus. We have received your enquiry and will get back to you by email.
         </p>
       ) : null}
 
@@ -198,7 +198,7 @@ export function EnquiryForm() {
             className={`${inputClass} h-12`}
           />
         </Field>
-        <Field id="location" label="Dubai project location" required error={errors.location}>
+        <Field id="location" label="Villa community or area" required error={errors.location}>
           <input
             id="location"
             name="location"
@@ -220,7 +220,7 @@ export function EnquiryForm() {
             aria-describedby={errors.service ? "service-error" : undefined}
             className={`${inputClass} h-12`}
           >
-            <option value="">Select a service</option>
+            <option value="">Choose a service</option>
             {serviceOptions.map((option) => (
               <option key={option} value={option}>
                 {option}
@@ -237,7 +237,7 @@ export function EnquiryForm() {
             aria-describedby={errors.budget ? "budget-error" : undefined}
             className={`${inputClass} h-12`}
           >
-            <option value="">Select a budget</option>
+            <option value="">Choose a budget range</option>
             {budgetOptions.map((option) => (
               <option key={option} value={option}>
                 {option}

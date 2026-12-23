@@ -2,7 +2,7 @@ export const site = {
   name: "Outdoor Haus",
   tagline: "Thoughtfully Designed. Beautifully Built.",
   description:
-    "Outdoor Haus is a boutique outdoor design-and-build studio in Dubai. Outdoor kitchens, pergolas, landscaping, and garden features, thoughtfully designed and beautifully built.",
+    "Outdoor Haus designs and builds outdoor spaces for Dubai villas, including pergolas, outdoor kitchens, landscaping, outdoor tiling and garden features.",
   location: "Dubai, United Arab Emirates",
   url: "https://outdoorhaus.ae",
 } as const;

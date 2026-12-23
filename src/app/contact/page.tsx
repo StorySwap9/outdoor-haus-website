@@ -55,10 +55,10 @@ export default function ContactPage() {
                 id="contact-page-heading"
                 className="mt-5 font-serif text-4xl leading-tight font-medium tracking-tight text-balance text-charcoal md:text-6xl"
               >
-                Request a consultation.
+                Tell Us About Your Project
               </h1>
               <p className="mt-5 text-base leading-relaxed text-charcoal md:text-lg">
-                Tell us about the terrace, garden, or outdoor room you are considering in Dubai.
+                Tell us what you have in mind for your Dubai villa. Share your ideas, approximate dimensions and budget, and we will help you explore the right options.
               </p>
               {whatsappHref ? (
                 <p className="mt-8">
@@ -68,7 +68,7 @@ export default function ContactPage() {
                     rel="noopener noreferrer"
                     className="text-base text-charcoal underline-offset-4 hover:underline"
                   >
-                    Message Outdoor Haus on WhatsApp
+                    Prefer to chat? Message us on WhatsApp
                   </a>
                 </p>
               ) : null}
