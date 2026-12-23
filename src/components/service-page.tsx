@@ -151,7 +151,7 @@ export function ServicePage({ page }: { page: ServicePageContent }) {
               id="questions-heading"
               className="max-w-3xl font-serif text-4xl leading-tight font-medium tracking-tight text-charcoal md:text-5xl"
             >
-              Questions before a consultation.
+              Frequently Asked Questions
             </h2>
             <div className="mt-12 max-w-2xl divide-y divide-charcoal/10 border-t border-charcoal/10">
               {page.faqs.map((faq) => (
@@ -173,7 +173,7 @@ export function ServicePage({ page }: { page: ServicePageContent }) {
                 id="considerations-heading"
                 className="max-w-3xl font-serif text-4xl leading-tight font-medium tracking-tight text-charcoal md:text-5xl"
               >
-                What the design has to resolve.
+                Key Design & Installation Considerations
               </h2>
             </Reveal>
             <ul className="mt-12 grid gap-10 md:grid-cols-2 md:gap-x-12 md:gap-y-12">
@@ -196,10 +196,10 @@ export function ServicePage({ page }: { page: ServicePageContent }) {
                 id="service-process-heading"
                 className="max-w-3xl font-serif text-4xl leading-tight font-medium tracking-tight text-charcoal md:text-5xl"
               >
-                {page.process?.heading ?? "From the first visit to handover."}
+                {page.process?.heading ?? "Our Design & Installation Process"}
               </h2>
               <p className="mt-5 max-w-2xl text-base leading-relaxed text-charcoal md:text-lg">
-                {page.process?.introduction ?? "The sequence is the same whether the work is shade, a kitchen, paving, or the garden. Scope and cost are written down before construction begins."}
+                {page.process?.introduction ?? "We guide you from consultation to installation and handover, with a clear scope and quotation agreed before work begins."}
               </p>
             </Reveal>
             <ol className="mt-12 grid grid-cols-1 gap-8 md:grid-cols-2 md:gap-x-8 md:gap-y-10 lg:grid-cols-5 lg:gap-6">
@@ -222,7 +222,7 @@ export function ServicePage({ page }: { page: ServicePageContent }) {
               id="related-heading"
               className="font-serif text-4xl leading-tight font-medium tracking-tight text-charcoal md:text-5xl"
             >
-              The rest of the outdoor room.
+              Explore Our Other Services
             </h2>
             <ul className="mt-10 grid gap-8 md:grid-cols-2">
               {related.map((item) => (
