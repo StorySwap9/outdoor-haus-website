@@ -8,7 +8,7 @@ import { site } from "@/config/site";
 import { publicJournal } from "@/lib/journal/store";
 
 const title = "Dubai Villa Outdoor Design Journal";
-const description = "Plan a Dubai villa pergola, outdoor kitchen or garden with practical design and renovation guides from Outdoor Haus.";
+const description = "Practical guides for Dubai homeowners: explore pergolas, outdoor kitchens, garden renovations, outdoor tiling, materials and project planning.";
 const journalUrl = `${site.url}/journal`;
 
 export const metadata: Metadata = {
