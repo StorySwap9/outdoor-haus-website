@@ -14,7 +14,7 @@ export function Process() {
             id="process-heading"
             className="mt-5 max-w-3xl font-serif text-4xl leading-tight font-medium tracking-tight text-charcoal md:text-5xl"
           >
-            A clear path from first visit to handover.
+            From Consultation to Handover
           </h2>
         </Reveal>
 
