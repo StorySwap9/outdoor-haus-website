@@ -13,19 +13,19 @@ export function Philosophy() {
             id="about-heading"
             className="mt-5 font-serif text-4xl leading-tight font-medium tracking-tight text-charcoal md:text-5xl"
           >
-            One studio, from drawing to construction.
+            Thoughtfully Designed. Beautifully Built.
           </h2>
         </Reveal>
         <Reveal className="md:col-span-6 md:col-start-7" delay={80}>
           <div className="space-y-5 text-base leading-relaxed text-charcoal md:text-lg">
             <p>
-              The work starts with design thinking: how a household gathers, how light moves, and what
-              the existing architecture gives the garden. Materials are then chosen for the climate, for
-              touch, and for how they meet the house.
+              Outdoor Haus is a boutique outdoor design-and-build studio in Dubai. We combine architectural
+              design expertise with practical construction knowledge to create outdoor spaces that look
+              beautiful, work well and suit the local climate.
             </p>
             <p>
-              Coordination stays in one studio. Drawings, trades, and the order of the build are held
-              together, so the craftsmanship of the outdoor room follows the thinking that shaped it.
+              We coordinate your project from initial consultation to handover. Through our supplier relationships,
+              we offer options for different budgets without compromising on quality, workmanship or attention to detail.
             </p>
           </div>
         </Reveal>
