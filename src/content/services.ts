@@ -68,13 +68,13 @@ export type ServicePageContent = {
 
 export const pergolaService = {
   path: "/services/pergolas",
-  seoTitle: "Pergola Design & Installation in Dubai",
+  seoTitle: "Pergola Design & Installation Dubai",
   description:
-    "Pergola design for a Dubai villa: shade, structure, roofing, lighting, and drainage, planned with the house. Arrange a site consultation.",
+    "Custom aluminium pergolas in Dubai, from fixed and motorized louvers to solid roofs and integrated LED lighting. Request a complimentary site consultation.",
   eyebrow: "Pergolas",
   heading: "Pergola design and installation in Dubai.",
-  lead: "A pergola earns its place when it tempers the sun for the hours a terrace is actually used, and when its proportions belong to the villa beside it.",
-  body: "Outdoor Haus serves residential clients across Dubai, designing villa pergolas as part of the outdoor room. Columns, beams, roof, and light are decided with the kitchen, the paving, and the garden. Pergola design and installation in Dubai starts with how you want to use that space.",
+  lead: "A well-designed pergola makes a Dubai villa terrace comfortable to use for more of the day. We tailor the shade, proportions and finishes to the house and the way you live outdoors.",
+  body: "Outdoor Haus designs, supplies and installs custom pergolas across Dubai, including fixed louvered, motorized adjustable louvered and solid-roof options. Integrated LED lighting is part of our pergola scope, with specifications tailored to your project and budget.",
   image: "/images/services/pergolas.jpg",
   fallback: "/placeholders/service-pergolas.png",
   imageAlt:
@@ -96,7 +96,7 @@ export const pergolaService = {
       { title: "Aluminium Pergolas", body: "Powder-coated aluminium offers a contemporary appearance and low-maintenance finishes for modern residential outdoor spaces. The coating and detailing are selected for the exposure and design." },
       { title: "Steel Pergola Structures", body: "Steel can suit engineered structural solutions and larger spans, depending on the structural design. Appropriate corrosion protection and careful connection detailing are essential." },
       { title: "Timber-Look Finishes", body: "Aluminium or composite timber-look finishes can bring a warm, natural architectural appearance where suitable. Weather resistance and maintenance requirements guide the choice." },
-      { title: "Roofing & Shading Options", body: "Fixed or adjustable shading, insulated roof panels where appropriate, and integrated lighting and drainage can be considered together. The system follows the required shade, roof design, and supplier availability." },
+      { title: "Roofing & Shading Options", body: "Fixed louvers offer a straightforward shading solution, while motorized adjustable louvers let you vary sunlight and ventilation. Solid roofs can provide additional shelter when designed with appropriate drainage. Integrated LED lighting is planned with the frame; final specifications depend on the site and supplier confirmation." },
     ],
   },
   process: {
@@ -148,7 +148,7 @@ export const pergolaService = {
   sections: [
     {
       id: "climate",
-      heading: "Shade for a Dubai terrace.",
+      heading: "Fixed, motorized and solid-roof pergolas",
       paragraphs: [
         [
           text(
@@ -164,7 +164,7 @@ export const pergolaService = {
     },
     {
       id: "consultation",
-      heading: "The site, and the consultation.",
+      heading: "Pergola installation and site consultation",
       paragraphs: [
         [
           text(
@@ -182,6 +182,11 @@ export const pergolaService = {
     },
   ],
   faqs: [
+    {
+      question: "How much does a pergola cost in Dubai?",
+      answer:
+        "The cost depends on dimensions, roof type, frame specification, access, fixings and any additional features such as motorized operation or side shading. We offer options for different budgets without compromising on material quality or workmanship. Share your approximate dimensions and a photo of the terrace for an initial estimate.",
+    },
     {
       question: "Can a pergola be added to a terrace that is already built?",
       answer:
@@ -214,13 +219,13 @@ export const pergolaService = {
 
 export const outdoorKitchenService = {
   path: "/services/outdoor-kitchens",
-  seoTitle: "Outdoor Kitchen Design & Build in Dubai",
+  seoTitle: "Outdoor Kitchen Design & Installation Dubai",
   description:
-    "Outdoor kitchen design for Dubai terraces: layout, countertops, closed storage, and routes for water, power, and gas. Arrange a consultation.",
+    "Custom outdoor kitchens and built-in BBQ areas for Dubai villas. Weather-resistant cabinetry, countertops, appliances and coordinated installation.",
   eyebrow: "Outdoor kitchens",
   heading: "Outdoor kitchen design and build in Dubai.",
-  lead: "An outdoor kitchen works when the counter, the grill, and the storage are one room with the terrace, not a run of cabinets placed against a wall.",
-  body: "The layout follows how the household cooks and gathers. Materials are chosen for sun and heat, and the routes for water, power, and gas are agreed before construction begins.",
+  lead: "An outdoor kitchen works when the counter, the grill and the storage belong to the terrace. We design outdoor kitchens and built-in BBQ areas for Dubai villas around the way you cook and entertain.",
+  body: "Outdoor Haus coordinates layout, outdoor-rated materials, appliances, storage and installation, including the routes for water, power and gas. We tailor the kitchen to your space, lifestyle and budget without compromising on quality.",
   image: "/images/services/outdoor-kitchens.jpg",
   fallback: "/placeholders/service-kitchens.png",
   imageAlt:
@@ -264,7 +269,7 @@ export const outdoorKitchenService = {
   sections: [
     {
       id: "layout",
-      heading: "A room for cooking, and for people.",
+      heading: "Outdoor kitchen layouts, BBQs and finishes",
       paragraphs: [
         [
           text(
@@ -280,7 +285,7 @@ export const outdoorKitchenService = {
     },
     {
       id: "utilities",
-      heading: "Water, power, gas, and the visit.",
+      heading: "Outdoor kitchen installation and utilities",
       paragraphs: [
         [
           text(
@@ -297,7 +302,17 @@ export const outdoorKitchenService = {
       ],
     },
   ],
+  consultationCta: {
+    heading: "Planning an Outdoor Kitchen for Your Dubai Villa?",
+    description: "Share your terrace dimensions, preferred appliances and ideas. We'll help plan a kitchen around your space and budget.",
+    buttonLabel: "Request an Outdoor Kitchen Consultation",
+  },
   faqs: [
+    {
+      question: "How much does an outdoor kitchen cost in Dubai?",
+      answer:
+        "The cost depends on the kitchen length, cabinetry, countertop material, appliances and existing utility connections. A compact built-in BBQ area and a fully equipped entertaining kitchen have different requirements. We help you compare suitable options and provide an estimate based on your layout and preferred equipment.",
+    },
     {
       question: "Can the kitchen face the pool or the lawn?",
       answer:
@@ -330,13 +345,13 @@ export const outdoorKitchenService = {
 
 export const landscapingService = {
   path: "/services/landscaping",
-  seoTitle: "Villa Garden Landscaping & Renovation in Dubai",
+  seoTitle: "Villa Landscaping & Garden Renovation Dubai",
   description:
-    "Villa garden renovation in Dubai, including layout, porcelain paving, decking, planters, planting, irrigation, and lighting. Arrange a consultation.",
+    "Villa landscaping and garden renovation in Dubai, from paving and decking to planting, planters, irrigation and lighting. Request a consultation.",
   eyebrow: "Landscaping",
   heading: "Villa garden landscaping and renovation in Dubai.",
-  lead: "A garden renovation is the ground the rest of the outdoor room stands on. Paving, planting, levels, and light need a calm order before a pergola or kitchen can belong there.",
-  body: "Outdoor Haus treats the garden as architecture. Paths, terraces, and green are arranged together, and coordinated with shade and the kitchen when those are part of the same work.",
+  lead: "A thoughtful villa garden renovation makes the outdoor space work as a whole. Paving, planting, levels and light create the setting for everyday living, dining and relaxing.",
+  body: "Outdoor Haus offers villa landscaping design and build in Dubai, including garden renovation, outdoor paving, decking, planters, planting, irrigation and lighting. We coordinate the garden with shade structures and outdoor kitchens where required, with solutions tailored to different budgets.",
   image: "/images/services/landscaping.jpg",
   fallback: "/placeholders/service-landscape.png",
   imageAlt:
@@ -388,7 +403,7 @@ export const landscapingService = {
   sections: [
     {
       id: "renovation",
-      heading: "Renovating the garden as a whole.",
+      heading: "Villa garden design and renovation",
       paragraphs: [
         [
           text(
@@ -408,7 +423,7 @@ export const landscapingService = {
     },
     {
       id: "care",
-      heading: "Planting, water, light, and care.",
+      heading: "Planting, irrigation and garden lighting",
       paragraphs: [
         [
           text(
@@ -427,7 +442,17 @@ export const landscapingService = {
       ],
     },
   ],
+  consultationCta: {
+    heading: "Planning a Villa Garden Renovation in Dubai?",
+    description: "Tell us about your existing garden, what you want to retain and how you want to use the space. We'll help you explore a coordinated design.",
+    buttonLabel: "Request a Garden Consultation",
+  },
   faqs: [
+    {
+      question: "How much does villa landscaping cost in Dubai?",
+      answer:
+        "Garden renovation costs vary with the area, existing site conditions, paving, planting, drainage, lighting, irrigation and any structures. We establish what can be retained and what needs replacing, then tailor the scope to your priorities and budget while maintaining quality.",
+    },
     {
       question: "Can you renovate a garden that is already planted?",
       answer:
@@ -460,13 +485,13 @@ export const landscapingService = {
 
 export const outdoorTilingService = {
   path: "/services/outdoor-tiling",
-  seoTitle: "Outdoor Tiling & Porcelain Paving Dubai",
+  seoTitle: "Outdoor Porcelain Tiles & Tiling Dubai",
   description:
-    "Outdoor tiling and porcelain paving for Dubai villa gardens, patios, and terraces. Finishes, drainage, and joints planned with the garden. Arrange a consultation.",
+    "Outdoor porcelain tile supply and installation for Dubai villa patios, terraces and pool surrounds. Quality Italian brands and local supplier options.",
   eyebrow: "Outdoor tiling",
   heading: "Outdoor Tiling & Porcelain Paving in Dubai",
-  lead: "A terrace finds its calm in the ground: the size of the tile, the line of the joints, and the way water leaves the surface.",
-  body: "Porcelain is one outdoor surface for gardens, patios, and terraces. The finish, the format, and the build-up are chosen for the site, for how it is used, and for the care it will receive.",
+  lead: "A terrace finds its calm in the ground: the size of the tile, the line of the joints and the way water leaves the surface. We design and install outdoor tiling for Dubai villa patios, terraces and gardens.",
+  body: "Outdoor Haus sources outdoor porcelain tiles through relationships with suppliers of Italian brands such as Marazzi, as well as local suppliers. We cater to different budgets without compromising on quality, selecting the finish, grip, format and installation build-up for the intended outdoor use.",
   image: "/images/projects/garden-courtyard.jpg",
   fallback: "/placeholders/study-02.png",
   imageAlt:
@@ -514,7 +539,7 @@ export const outdoorTilingService = {
   sections: [
     {
       id: "surfaces",
-      heading: "A floor for sun, water, and daily use.",
+      heading: "Choosing outdoor porcelain tiles for Dubai villas",
       paragraphs: [
         [
           text(
@@ -535,7 +560,7 @@ export const outdoorTilingService = {
     },
     {
       id: "build-up",
-      heading: "The ground beneath the tile.",
+      heading: "Outdoor tile installation, drainage and movement joints",
       paragraphs: [
         [
           text(
@@ -558,7 +583,17 @@ export const outdoorTilingService = {
       ],
     },
   ],
+  consultationCta: {
+    heading: "Planning Outdoor Tiling for Your Dubai Villa?",
+    description: "Share the area, existing surface and preferred tile finish. We'll help you compare materials and plan the installation.",
+    buttonLabel: "Request an Outdoor Tiling Consultation",
+  },
   faqs: [
+    {
+      question: "How much does outdoor tiling cost in Dubai?",
+      answer:
+        "The installed cost depends on tile selection, area, existing substrate, preparation, drainage, cuts and edge details. We can compare suitable Italian-brand and locally sourced options based on your preferred finish and budget, with installation requirements assessed before quoting.",
+    },
     {
       question: "Is porcelain a good surface for a Dubai terrace?",
       answer:
