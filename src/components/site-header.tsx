@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useId, useRef, useState } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { navigation, site } from "@/config/site";
@@ -54,7 +55,7 @@ export function SiteHeader() {
   }, [pathname]);
 
   useEffect(() => {
-    const media = window.matchMedia("(min-width: 768px)");
+    const media = window.matchMedia("(min-width: 1024px)");
     const onChange = () => {
       if (media.matches) {
         setOpen(false);
@@ -119,11 +120,19 @@ export function SiteHeader() {
       className="sticky top-0 z-40 border-b border-charcoal/10 bg-sand/95 backdrop-blur-md"
     >
       <div className="mx-auto flex h-[var(--header-height)] max-w-7xl items-center justify-between px-6 md:px-10">
-        <Link href="/" className="font-serif text-[1.7rem] leading-none font-medium tracking-tight text-charcoal">
-          {site.name}
+        <Link href="/" className="inline-flex min-h-11 shrink-0 items-center">
+          <Image
+            src="/outdoor-haus-header.png"
+            width={850}
+            height={144}
+            alt={site.name}
+            loading="eager"
+            unoptimized
+            className="h-auto w-[190px] sm:w-[213px]"
+          />
         </Link>
 
-        <nav aria-label="Primary" className="hidden md:block">
+        <nav aria-label="Primary" className="hidden lg:block">
           <ul className="flex items-center gap-5 xl:gap-8">
             {navigation.map((item) => (
               <li key={item.id}>
@@ -146,7 +155,7 @@ export function SiteHeader() {
         <button
           ref={menuButtonRef}
           type="button"
-          className="inline-flex h-11 w-11 items-center justify-center md:hidden"
+          className="inline-flex h-11 w-11 items-center justify-center lg:hidden"
           aria-expanded={open}
           aria-controls={menuId}
           onClick={() => setOpen((value) => !value)}
@@ -171,7 +180,7 @@ export function SiteHeader() {
         id={menuId}
         aria-label="Mobile"
         hidden={!open}
-        className="border-t border-charcoal/10 md:hidden"
+        className="border-t border-charcoal/10 lg:hidden"
       >
         <ul className="mx-auto flex max-w-7xl flex-col px-6 py-4">
           {navigation.map((item) => (
