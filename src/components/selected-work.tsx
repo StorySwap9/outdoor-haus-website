@@ -18,12 +18,11 @@ export function SelectedWork() {
             id="projects-heading"
             className="mt-5 max-w-3xl font-serif text-4xl leading-tight font-medium tracking-tight text-charcoal md:text-5xl"
           >
-            Design Concepts.
+            Find Inspiration for Your Outdoor Space
           </h2>
           <p className="mt-5 max-w-2xl text-base leading-relaxed text-charcoal md:text-lg">
-            Explore concepts for outdoor kitchens, garden courtyards, and shaded lounges. These visual
-            studies illustrate design possibilities; they do not depict completed Outdoor Haus projects
-            or specific properties.
+            Explore ideas for outdoor kitchens, gardens and shaded lounges. These design concepts illustrate
+            what is possible for Dubai villas; they are not photographs of completed projects or specific properties.
           </p>
         </Reveal>
 
