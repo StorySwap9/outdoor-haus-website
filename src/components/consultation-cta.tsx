@@ -4,8 +4,8 @@ import { getContactLinks } from "@/config/site";
 
 export function ConsultationCta({
   prominent = false,
-  heading = "Begin with a conversation.",
-  description = "Tell us about the terrace, garden, or outdoor room you are considering.",
+  heading = "Let's Plan Your Outdoor Space",
+  description = "Share your ideas with us. We'll help you explore the right design and materials for your home and budget.",
   buttonLabel = "Request a Consultation",
 }: { prominent?: boolean; heading?: string; description?: string; buttonLabel?: string }) {
   const links = getContactLinks();
