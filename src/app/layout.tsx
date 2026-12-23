@@ -8,7 +8,7 @@ import "./globals.css";
 
 const title = "Pergola & Outdoor Kitchen Design in Dubai | Outdoor Haus";
 const description =
-  "Outdoor Haus creates thoughtfully designed pergolas, outdoor kitchens and villa gardens in Dubai. Explore our outdoor living services and request a consultation.";
+  "Custom pergolas, outdoor kitchens, landscaping and outdoor tiling for Dubai villas. Outdoor Haus delivers design and build solutions tailored to your budget.";
 
 export const metadata: Metadata = {
   metadataBase: new URL(site.url),
